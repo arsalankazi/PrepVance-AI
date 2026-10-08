@@ -1,0 +1,57 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: interviewcoach-web
+    image: interviewcoach-ai:latest
+    ports:
+      - "5000:5000"
+    environment:
+      FLASK_ENV: production
+      FLASK_APP: run.py
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/interviewcoach
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      SECRET_KEY: ${SECRET_KEY}
+      UPLOAD_FOLDER: /app/static/uploads
+    volumes:
+      - uploads_volume:/app/static/uploads
+      - instance_volume:/app/instance
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - app_network
+
+  db:
+    image: postgres:16-alpine
+    container_name: interviewcoach-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: interviewcoach
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - app_network
+
+volumes:
+  postgres_data:
+    driver: local
+  uploads_volume:
+    driver: local
+  instance_volume:
+    driver: local
+
+networks:
+  app_network:
+    driver: bridge
