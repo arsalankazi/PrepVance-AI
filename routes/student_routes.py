@@ -264,7 +264,11 @@ def upload_resume():
 
             return redirect(url_for('student.dashboard'))
         except Exception as e:
-            flash(f"Failed to save resume file: {str(e)}", "error")
+            try:
+                current_app.logger.error(f"[ResumeUpload] Save failed for user #{user.id}: {e}")
+            except Exception:
+                pass
+            flash("Failed to save resume file. Please try again.", "error")
             return render_template('student/resume_upload.html', user=user), 500
 
     return render_template('student/resume_upload.html', user=user)
@@ -288,6 +292,14 @@ def view_resume():
         flash("No uploaded resume found. Please upload your resume first.", "warning")
         return redirect(url_for('student.upload_resume'))
 
+    # Defense-in-depth: ensure resume_filename is a plain basename, not a path.
+    # Protects against corrupted DB values or future injection issues.
+    filename = user.resume_filename or ''
+    safe_name = os.path.basename(filename)
+    if not safe_name or safe_name != filename:
+        flash("Invalid resume filename. Please re-upload your resume.", "error")
+        return redirect(url_for('student.upload_resume'))
+
     upload_folder = current_app.config.get(
         'UPLOAD_FOLDER',
         str(Path(current_app.root_path) / 'static' / 'uploads' / 'resumes')
@@ -295,7 +307,7 @@ def view_resume():
 
     return send_from_directory(
         upload_folder,
-        user.resume_filename,
+        safe_name,
         mimetype='application/pdf',
         as_attachment=False
     )
@@ -992,6 +1004,8 @@ def interview_history():
 
     # Determine which tab to show by default
     active_tab = request.args.get('tab', 'full')  # 'full' or 'practice'
+    if active_tab not in ('full', 'practice'):
+        active_tab = 'full'
 
     return render_template(
         'student/interview_history.html',
@@ -1082,7 +1096,7 @@ def practice_setup():
             total_questions=total_questions
         )
 
-        flash(f"Practice session on \'{resolved_topic}\' started!", "success")
+        flash(f"Practice session on '{resolved_topic}' started!", "success")
         return redirect(url_for('student.practice_room', session_id=practice_session.id))
 
     return render_template(
@@ -1217,7 +1231,6 @@ def end_practice(session_id: int):
         analysis = None
 
     if analysis:
-        from models.interview_report import InterviewReport
         InterviewReport.create(
             session_id=session_id,
             technical_score=analysis['technical_score'],
@@ -1238,9 +1251,7 @@ def end_practice(session_id: int):
                     f"[EndPractice] Failed saving question breakdown for session #{session_id}: {q_err}"
                 )
     else:
-        from models.interview_report import InterviewReport
         InterviewReport.create_unavailable(session_id)
 
     practice_session.complete()
     return redirect(url_for('student.interview_results', session_id=session_id))
-
