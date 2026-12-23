@@ -8,7 +8,7 @@ import database
 from database.schema import init_db
 import routes
 from utils.helpers import api_error, safe_format_date, safe_format_time, safe_format_datetime
-
+from utils.extensions import limiter
 # Load .env WITHOUT overriding real process environment variables.
 # Production (Render/Docker) must take precedence over .env.
 load_dotenv(override=False)

@@ -3,6 +3,8 @@ from models.user import User
 from models.admin import Admin
 from utils.validators import validate_registration, validate_login
 from utils.decorators import guest_required
+from utils.extensions import limiter   # instead of utils.helpers
+
 
 auth_bp = Blueprint('auth', __name__, url_prefix='/auth')
 
@@ -35,6 +37,7 @@ def _is_safe_redirect_target(target):
 
 @auth_bp.route('/register', methods=['GET', 'POST'])
 @guest_required
+@limiter.limit("10 per minute")
 def register():
     """
     Student registration endpoint.
@@ -79,6 +82,7 @@ def register():
 
 @auth_bp.route('/login', methods=['GET', 'POST'])
 @guest_required
+@limiter.limit("10 per minute")
 def login():
     """
     Student login endpoint.
@@ -134,6 +138,7 @@ def logout():
 
 @auth_bp.route('/admin/login', methods=['GET', 'POST'])
 @guest_required
+@limiter.limit("5 per minute")
 def admin_login():
     """
     Administrator login portal.

@@ -6,12 +6,14 @@ from utils.helpers import api_error
 def login_required(f):
     """
     Decorator to restrict access to authenticated students.
+    Explicitly verifies role == 'student' (defense against role confusion).
     Redirects unauthenticated users to the student login page.
     """
     @wraps(f)
     def decorated_function(*args, **kwargs):
         user_id = session.get('student_id') or session.get('user_id')
-        if not user_id:
+        role = session.get('role')
+        if not user_id or role != 'student':
             if request.is_json or request.path.startswith('/api/'):
                 return api_error(message="Authentication required", status_code=401)
             flash("Please log in to access this page.", "warning")
@@ -49,9 +51,10 @@ def guest_required(f):
     """
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        if session.get('admin_id') or session.get('role') == 'admin':
+        role = session.get('role')
+        if session.get('admin_id') or role == 'admin':
             return redirect(url_for('admin.dashboard'))
-        if session.get('student_id') or session.get('user_id') or session.get('role') == 'student':
+        if session.get('student_id') or session.get('user_id') or role == 'student':
             return redirect(url_for('student.dashboard'))
         return f(*args, **kwargs)
     return decorated_function
