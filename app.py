@@ -9,27 +9,28 @@ from database.schema import init_db
 import routes
 from utils.helpers import api_error, safe_format_date, safe_format_time, safe_format_datetime
 
-# Ensure .env is loaded as early as possible
-load_dotenv(override=True)
+# Load .env WITHOUT overriding real process environment variables.
+# Production (Render/Docker) must take precedence over .env.
+load_dotenv(override=False)
+
 _api_key = os.environ.get('GEMINI_API_KEY')
 if _api_key:
     _masked_key = f"{_api_key[:6]}...{_api_key[-4:]}" if len(_api_key) > 10 else f"{_api_key[:3]}..."
-    print(f"[App Startup] GEMINI_API_KEY successfully loaded from .env (Key: {_masked_key})")
+    print(f"[App Startup] GEMINI_API_KEY loaded (Key: {_masked_key})")
 else:
     print("[App Startup] WARNING: GEMINI_API_KEY is NOT set in environment or .env file.")
-
 
 
 def create_app(config_name=None):
     """
     Application factory for PrepVance AI.
-    
+
     :param config_name: Environment configuration name ('development', 'testing', 'production')
     :return: Configured Flask application instance
     """
     app = Flask(__name__, instance_relative_config=True)
 
-    # Load configuration
+    # Load configuration (production will fail-fast if SECRET_KEY is missing/insecure)
     config_class = get_config(config_name)
     app.config.from_object(config_class)
 
@@ -39,12 +40,16 @@ def create_app(config_name=None):
 
     # Ensure upload directory exists
     upload_folder = Path(app.config.get('UPLOAD_FOLDER', str(instance_path)))
-    upload_folder.mkdir(parents=True, exist_ok=True)
+    try:
+        upload_folder.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise RuntimeError(f"Could not create upload directory '{upload_folder}': {exc}")
 
-    # Initialize database connection and migrations management (Flask-SQLAlchemy)
+    # Initialize database connection and migrations management
     database.init_app(app)
 
-    # Ensure database schema and tables exist
+    # Ensure database schema and tables exist (development/testing convenience;
+    # production should rely on Alembic migrations once available)
     with app.app_context():
         init_db()
 
@@ -65,10 +70,15 @@ def create_app(config_name=None):
 
     @app.cli.command('seed-admin')
     @click.option('--name', default='Super Admin', help='Administrator display name')
-    @click.option('--email', default='admin@interviewcoach.ai', help='Administrator email address')
-    @click.option('--password', default='Admin@123456', help='Administrator password')
+    @click.option('--email', default=None, help='Administrator email (required in production)')
+    @click.option('--password', default=None, help='Administrator password (required in production)')
     def seed_admin_command(name, email, password):
-        """Seed initial administrator account."""
+        """Seed initial administrator account.
+
+        In production, --email and --password (or INITIAL_ADMIN_EMAIL /
+        INITIAL_ADMIN_PASSWORD env vars) MUST be provided. No insecure default
+        password is used.
+        """
         from database.seed_admin import seed_admin
         seed_admin(name=name, email=email, password=password)
 

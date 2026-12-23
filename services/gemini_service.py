@@ -13,9 +13,9 @@ from dotenv import load_dotenv
 import google.generativeai as genai
 from google.api_core.exceptions import GoogleAPIError
 
-# Load environment variables from .env if present
+# Load environment variables from .env if present (do not override real env vars)
 env_path = Path(__file__).resolve().parent.parent / '.env'
-load_dotenv(dotenv_path=env_path)
+load_dotenv(dotenv_path=env_path, override=False)
 
 logger = logging.getLogger(__name__)
 
@@ -42,8 +42,7 @@ class GeminiService:
         self._setup_client()
 
     def _setup_client(self):
-        """Configure the Gemini client with the API key from environment or .env."""
-        load_dotenv(dotenv_path=env_path, override=True)
+        """Configure the Gemini client with the API key from environment."""
         self.api_key = os.environ.get("GEMINI_API_KEY")
         if self.api_key and self.api_key.strip():
             try:
@@ -57,7 +56,6 @@ class GeminiService:
 
     def is_available(self) -> bool:
         """Check if Gemini API is configured with a valid API key."""
-        self._setup_client()
         return self._is_configured and bool(self.api_key and self.api_key.strip())
 
     def get_masked_key(self) -> str:
@@ -135,20 +133,17 @@ class GeminiService:
     ) -> tuple[bool, str]:
         """
         Generate the next AI response in an interview dialogue given system instructions
-        and conversation history.
+        and conversation history. Applies a request timeout to avoid hanging workers.
         """
         if not self.is_available():
             msg = "Gemini API key is not configured in .env or environment."
-            print(f"[GeminiService] NOTICE: {msg} (API Key: {self.get_masked_key()})")
+            logger.warning(f"[GeminiService] NOTICE: {msg}")
             return False, msg
-
-        print(f"[GeminiService] API Key Active: {self.get_masked_key()}")
 
         generation_config = {
             "temperature": 0.7,
             "top_p": 0.95,
             # 1024 tokens ≈ 750 words — ample for a complete 4-5 sentence interviewer turn.
-            # 512 was causing mid-sentence truncation (finish_reason: MAX_TOKENS).
             "max_output_tokens": 1024,
         }
 
@@ -158,56 +153,57 @@ class GeminiService:
             user_message=user_message
         )
 
-        print(f"[GeminiService] >>> Sending {len(contents)} multi-turn item(s) to Gemini API:")
-        for i, turn in enumerate(contents, 1):
-            preview = " | ".join(turn.get("parts", []))[:100]
-            print(f"    Turn {i} [{turn.get('role')}]: {preview}...")
+        logger.debug(
+            f"[GeminiService] Sending {len(contents)} multi-turn item(s) to Gemini API"
+        )
 
-        # Try candidate models in order if one model returns 404
+        # Try candidate models in order if one model returns 404 or times out
         last_error = ""
         for candidate_model_name in CANDIDATE_MODELS:
             try:
-                print(f"[GeminiService] Attempting generation with model: '{candidate_model_name}'...")
+                logger.debug(f"[GeminiService] Attempting generation with model: {candidate_model_name}")
                 model = genai.GenerativeModel(
                     model_name=candidate_model_name,
                     system_instruction=system_instruction,
                     generation_config=generation_config
                 )
 
-                response = model.generate_content(contents)
+                # Timeout (seconds) — prevents a stuck worker if the API hangs.
+                # google-generativeai SDK supports `request_options` with timeout.
+                response = model.generate_content(
+                    contents,
+                    request_options={"timeout": 30}
+                )
                 text = response.text.strip() if response and response.text else ""
 
                 if not text:
                     last_error = "Received empty text response from Gemini API."
-                    print(f"[GeminiService] Empty response with {candidate_model_name}.")
+                    logger.warning(f"[GeminiService] Empty response with {candidate_model_name}.")
                     continue
 
-                # Inspect finish_reason to detect mid-sentence truncation.
-                # finish_reason 1 = STOP (natural end), 2 = MAX_TOKENS (hard-cut by token limit).
                 finish_reason = None
                 if response.candidates:
                     finish_reason = response.candidates[0].finish_reason
                     if finish_reason == 2:  # MAX_TOKENS
-                        print(
-                            f"[GeminiService] WARNING: Response was truncated by MAX_TOKENS limit "
-                            f"(finish_reason=2). Consider raising max_output_tokens further. "
-                            f"Partial text ({len(text)} chars): \"{text[:120]}...\""
+                        logger.warning(
+                            f"[GeminiService] Response truncated by MAX_TOKENS "
+                            f"(finish_reason=2, {len(text)} chars)."
                         )
 
                 self.model_name = candidate_model_name
-                print(
-                    f"[GeminiService] <<< SUCCESS with model '{candidate_model_name}' "
-                    f"(finish_reason={finish_reason}, {len(text)} chars):\n    \"{text}\"\n"
+                logger.info(
+                    f"[GeminiService] SUCCESS with {candidate_model_name} "
+                    f"(finish_reason={finish_reason}, {len(text)} chars)"
                 )
                 return True, text
 
             except GoogleAPIError as e:
                 last_error = f"Google API Error with {candidate_model_name}: {str(e)}"
-                print(f"[GeminiService] FAILED with {candidate_model_name}: {last_error}")
+                logger.warning(f"[GeminiService] FAILED with {candidate_model_name}: {e}")
                 continue
             except Exception as e:
                 last_error = f"Unexpected Error with {candidate_model_name}: {str(e)}"
-                print(f"[GeminiService] EXCEPTION with {candidate_model_name}: {last_error}")
+                logger.warning(f"[GeminiService] EXCEPTION with {candidate_model_name}: {e}")
                 continue
 
         return False, last_error
@@ -215,5 +211,3 @@ class GeminiService:
 
 # Singleton instance for application-wide service access
 gemini_service = GeminiService()
-
-
