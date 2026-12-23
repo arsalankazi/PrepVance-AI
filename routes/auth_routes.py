@@ -7,6 +7,28 @@ from utils.decorators import guest_required
 auth_bp = Blueprint('auth', __name__, url_prefix='/auth')
 
 
+def _is_safe_redirect_target(target):
+    """
+    Return True only for same-origin relative paths.
+
+    Blocks:
+      - Protocol-relative URLs like //evil.com
+      - Backslash tricks like /\\evil.com or /foo\\bar
+      - Absolute URLs (http://..., https://...)
+      - Empty / non-string values
+    """
+    if not target or not isinstance(target, str):
+        return False
+    target = target.strip()
+    if not target.startswith('/'):
+        return False
+    if target.startswith('//'):
+        return False
+    if '\\' in target:
+        return False
+    return True
+
+
 # ---------------------------------------------------------
 # Student Authentication Routes
 # ---------------------------------------------------------
@@ -43,7 +65,13 @@ def register():
             flash(f"Account created successfully! Welcome to PrepVance AI, {user.name}.", 'success')
             return redirect(url_for('student.dashboard'))
         except Exception as e:
-            flash(f"Registration failed: {str(e)}", 'error')
+            # Log the real error server-side; show a generic message to the user.
+            try:
+                from flask import current_app
+                current_app.logger.error(f"[Register] User creation failed: {e}")
+            except Exception:
+                pass
+            flash("Registration failed. Please try again.", 'error')
             return render_template('auth/register.html', name=name, email=email), 500
 
     return render_template('auth/register.html')
@@ -81,9 +109,9 @@ def login():
         session['role'] = 'student'
 
         flash(f"Welcome back, {user.name}!", 'success')
-        
-        # Prevent open redirect vulnerabilities
-        if next_page and next_page.startswith('/'):
+
+        # Prevent open redirect vulnerabilities (strict same-origin check)
+        if _is_safe_redirect_target(next_page):
             return redirect(next_page)
         return redirect(url_for('student.dashboard'))
 
@@ -135,7 +163,7 @@ def admin_login():
 
         flash(f"Admin authentication verified. Welcome, {admin.name}!", 'success')
 
-        if next_page and next_page.startswith('/'):
+        if _is_safe_redirect_target(next_page):
             return redirect(next_page)
         return redirect(url_for('admin.dashboard'))
 
