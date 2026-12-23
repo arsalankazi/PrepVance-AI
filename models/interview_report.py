@@ -67,19 +67,21 @@ class InterviewReport:
         """
         Insert a new interview report row with full analysis data.
         Lists (strengths, weaknesses, suggestions) are serialized to JSON strings.
-        Returns the created InterviewReport instance.
+        introduction_feedback is accepted as a dict OR an already-serialized JSON
+        string and stored safely (no double-encoding).
 
-        Args:
-            session_id:          FK reference to interview_sessions.
-            technical_score:     Integer 0-100, technical quality score.
-            communication_score: Integer 0-100, communication clarity score.
-            overall_score:       Integer 0-100, weighted combined score.
-            confidence_level:    'Low', 'Moderate', or 'High'.
-            strengths:           List of 2-4 short strength strings.
-            weaknesses:          List of 2-4 short weakness strings.
-            suggestions:         List of 2-4 actionable improvement tips.
-            analysis_available:  True if analysis succeeded, False if unavailable.
+        Returns the created InterviewReport instance.
         """
+        # Serialize introduction_feedback safely — accept dict or JSON string
+        if introduction_feedback is None:
+            intro_fb_json = None
+        elif isinstance(introduction_feedback, str):
+            intro_fb_json = introduction_feedback
+        elif isinstance(introduction_feedback, dict):
+            intro_fb_json = json.dumps(introduction_feedback)
+        else:
+            intro_fb_json = None
+
         db = get_db()
         cursor = db.cursor()
         cursor.execute(
@@ -100,7 +102,7 @@ class InterviewReport:
                 json.dumps(weaknesses if isinstance(weaknesses, list) else []),
                 json.dumps(suggestions if isinstance(suggestions, list) else []),
                 1 if analysis_available else 0,
-                json.dumps(introduction_feedback) if introduction_feedback else None
+                intro_fb_json
             )
         )
         db.commit()
@@ -114,9 +116,6 @@ class InterviewReport:
         Used when the Gemini API is unreachable or JSON parsing fails,
         ensuring the session can still be completed and the results page
         renders a friendly 'analysis unavailable' state without crashing.
-
-        Args:
-            session_id: FK reference to interview_sessions.
         """
         return cls.create(
             session_id=session_id,
@@ -152,8 +151,7 @@ class InterviewReport:
     def get_by_session(cls, session_id: int):
         """
         Retrieve the most recent interview report for a given session.
-        Returns None if no report exists (e.g. legacy sessions completed
-        before Module 12 was introduced).
+        Returns None if no report exists.
         """
         if not session_id:
             return None
@@ -234,7 +232,7 @@ class InterviewReport:
     @classmethod
     def _from_row(cls, row):
         """
-        Construct an InterviewReport instance from a SQLite Row.
+        Construct an InterviewReport instance from a Row.
         Safely deserializes JSON list columns; falls back to empty list on error.
         """
         def _safe_json_list(raw):

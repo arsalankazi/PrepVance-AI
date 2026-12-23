@@ -85,25 +85,45 @@ class QuestionFeedback:
     def create_batch(cls, session_id: int, items: list) -> list:
         """
         Batch insert multiple question feedback entries for a session.
+
+        Idempotent: if a session already has feedback rows, they are replaced
+        (existing rows for this session are deleted first). This prevents
+        duplicate rows when end_interview / end_practice is triggered twice.
+
+        Score coercion is defensive — invalid/non-numeric values become 0.
+
         Args:
             session_id: The interview session ID.
             items: List of dicts, each containing:
-                   question/question_text, student_answer, ideal_answer, feedback/feedback_text, topic, score.
+                   question/question_text, student_answer, ideal_answer,
+                   feedback/feedback_text, topic, score.
         Returns:
-            List of created QuestionFeedback instances.
+            List of created QuestionFeedback instances (from get_by_session).
         """
         if not items:
             return []
 
         db = get_db()
         cursor = db.cursor()
+
+        # Idempotency: wipe any existing feedback for this session before re-inserting
+        cursor.execute(
+            "DELETE FROM question_feedback WHERE session_id = ?;",
+            (session_id,)
+        )
+
         for item in items:
             q_text = str(item.get('question_text') or item.get('question') or '').strip()
             ans_text = str(item.get('student_answer') or '').strip()
             ideal_text = str(item.get('ideal_answer') or '').strip()
             fb_text = str(item.get('feedback_text') or item.get('feedback') or '').strip()
             topic_str = str(item.get('topic') or 'General').strip()
-            score_val = max(0, min(100, int(item.get('score', 0))))
+
+            # Defensive score coercion: never crash on non-numeric values
+            try:
+                score_val = max(0, min(100, int(item.get('score', 0))))
+            except (TypeError, ValueError):
+                score_val = 0
 
             if not q_text and not ans_text:
                 continue
@@ -299,7 +319,7 @@ class QuestionFeedback:
 
     @classmethod
     def _from_row(cls, row):
-        """Construct a QuestionFeedback instance from a SQLite Row."""
+        """Construct a QuestionFeedback instance from a Row."""
         return cls(
             id=row['id'],
             session_id=row['session_id'],
