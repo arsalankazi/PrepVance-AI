@@ -8,6 +8,7 @@ message persistence, and AI response generation via GeminiService (with intellig
 
 import logging
 import random
+import re
 from models.interview_session import InterviewSession
 from models.interview_message import InterviewMessage
 from models.user import User

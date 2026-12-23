@@ -71,7 +71,7 @@ def _build_analysis_prompt(session, messages: list) -> str:
 
     total_questions = getattr(session, 'total_questions', 8) or 8
 
-    is_practice = getattr(session, 'session_type', 'interview') == 'practice'
+    is_practice = getattr(session, 'session_type', 'full_interview') == 'practice'
 
     if is_practice:
         difficulty_level = getattr(session, 'difficulty_level', 'medium') or 'medium'
