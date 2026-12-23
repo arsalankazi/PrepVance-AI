@@ -1,39 +1,44 @@
-venv/
-env/
-ENV/
+# Python
 __pycache__/
-*.py[cod]
-*$py.class
-*.so
+*.pyc
+*.pyo
+*.pyd
 .pytest_cache/
-.env
-.env.*
-*.env
+
+# Virtual env
+venv/
+.venv/
+
+# Git
 .git/
 .gitignore
-.gitattributes
-.agents/
-tools/
-tests/
-test_*.py
-*.db
-*.sqlite
-*.sqlite3
-instance/
-*.md
-README.md
-Project_Register.md
-LICENSE
-.vscode/
-.idea/
-*.swp
-*.swo
-.DS_Store
-Thumbs.db
-static/uploads/resumes/*
-!static/uploads/resumes/.gitkeep
+
+# Environment / secrets
+.env
+.env.*
 *.log
 logs/
-migrations/versions/*.bak
-node_modules/
-package-lock.json
+
+# Local databases / stale artifacts
+*.db
+database.db
+tree.txt
+
+# Tests & dev tooling (not needed in production image)
+tests/
+test_question_feedback.py
+tools/
+.agents/
+
+# Uploads (mounted as volume in production)
+static/uploads/
+
+# Dev files
+README.md
+Project_Register.md
+college_background.jpg
+Director.jpg
+HOD.jpg
+docker-compose.yml
+.dockerignore
+Dockerfile

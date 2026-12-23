@@ -1,5 +1,5 @@
 # ============================================
-# InterviewCoach AI - Docker Image
+# PrepVance AI - Docker Image
 # Multi-stage build for smaller production image
 # ============================================
 
@@ -17,7 +17,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt .
 
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt gunicorn
+    pip install --no-cache-dir -r requirements.txt gunicorn==23.0.0
 
 
 # ---- STAGE 2: Runtime ----
@@ -25,13 +25,16 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
-COPY --from=builder /usr/local/bin /usr/local/bin
+COPY --from=builder /usr/local/bin/gunicorn /usr/local/bin/gunicorn
 
 RUN useradd -m -u 1000 appuser && \
     mkdir -p /app/static/uploads/resumes /app/instance && \
