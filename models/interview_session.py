@@ -63,17 +63,9 @@ class InterviewSession:
         Insert a new interview session row with status='setup'.
         Returns the created InterviewSession instance.
 
-        Args:
-            user_id:            FK reference to the users table.
-            interviewer_gender: 'male' or 'female'.
-            interviewer_name:   Custom name given by the student.
-            job_role:           Target job role for this session.
-            session_type:       'full_interview' (default) or 'practice'.
-            interview_type:     'technical', 'general', or 'mixed' (default).
-            total_questions:    Number of questions for this session (default 8, min 3, max 20).
-            difficulty_level:   'easy', 'medium' (default), 'hard', or 'adaptive'.
-            avatar_mode:        'general' (default) or 'faculty'.
-            faculty_avatar:     'director' or 'hod' (if avatar_mode is 'faculty', else None).
+        Raises:
+            ValueError: on invalid enum-like inputs.
+            RuntimeError: if the INSERT succeeds but the new row cannot be read back.
         """
         if session_type not in ('full_interview', 'practice'):
             raise ValueError(f"Invalid session_type '{session_type}'.")
@@ -104,7 +96,12 @@ class InterviewSession:
         )
         db.commit()
         session_id = cursor.lastrowid
-        return cls.get_by_id(session_id)
+        if not session_id:
+            raise RuntimeError("Interview session INSERT did not return a row id.")
+        created = cls.get_by_id(session_id)
+        if not created:
+            raise RuntimeError(f"Interview session #{session_id} could not be read back after insert.")
+        return created
 
     @classmethod
     def create_practice(cls, user_id: int, topic: str, difficulty_level: str = 'medium', total_questions: int = 6):
@@ -113,15 +110,6 @@ class InterviewSession:
         Uses 'Practice Coach' as interviewer name and 'male' as gender
         (gender is a required NOT NULL column; it is not displayed in the practice UI).
         The topic is stored in the job_role column.
-
-        Args:
-            user_id:          FK reference to the users table.
-            topic:            The practice topic / skill name chosen by the student.
-            difficulty_level: 'easy', 'medium' (default), 'hard', or 'adaptive'.
-            total_questions:  Total number of questions for the practice drill (3-20, default 6).
-
-        Returns:
-            The created InterviewSession instance with session_type='practice'.
         """
         if difficulty_level not in ('easy', 'medium', 'hard', 'adaptive'):
             difficulty_level = 'medium'
@@ -139,7 +127,12 @@ class InterviewSession:
         )
         db.commit()
         session_id = cursor.lastrowid
-        return cls.get_by_id(session_id)
+        if not session_id:
+            raise RuntimeError("Practice session INSERT did not return a row id.")
+        created = cls.get_by_id(session_id)
+        if not created:
+            raise RuntimeError(f"Practice session #{session_id} could not be read back after insert.")
+        return created
 
     def update_status(self, new_status: str):
         """Update the lifecycle status of this session instance ('setup', 'in_progress', 'completed')."""
@@ -191,9 +184,10 @@ class InterviewSession:
         """Return count of full_interview sessions created today (UTC date). Excludes practice."""
         db = get_db()
         cursor = db.cursor()
+        # CURRENT_DATE works on both SQLite and PostgreSQL.
         cursor.execute(
             "SELECT COUNT(*) FROM interview_sessions "
-            "WHERE date(created_at) = date('now') AND session_type = 'full_interview';"
+            "WHERE DATE(created_at) = CURRENT_DATE AND session_type = 'full_interview';"
         )
         row = cursor.fetchone()
         return row[0] if row else 0
@@ -218,10 +212,7 @@ class InterviewSession:
 
     @classmethod
     def get_by_user(cls, user_id):
-        """
-        Retrieve ALL interview sessions for a given user (both types),
-        ordered by creation date descending (most recent first).
-        """
+        """Retrieve ALL interview sessions for a given user (both types), newest first."""
         if not user_id:
             return []
         db = get_db()
@@ -239,10 +230,7 @@ class InterviewSession:
 
     @classmethod
     def get_full_interviews_by_user(cls, user_id):
-        """
-        Retrieve only full_interview sessions for a given user,
-        ordered by creation date descending.
-        """
+        """Retrieve only full_interview sessions for a given user, newest first."""
         if not user_id:
             return []
         db = get_db()
@@ -260,10 +248,7 @@ class InterviewSession:
 
     @classmethod
     def get_practice_sessions_by_user(cls, user_id):
-        """
-        Retrieve only practice sessions for a given user,
-        ordered by creation date descending.
-        """
+        """Retrieve only practice sessions for a given user, newest first."""
         if not user_id:
             return []
         db = get_db()
@@ -281,10 +266,7 @@ class InterviewSession:
 
     @classmethod
     def get_latest_by_user(cls, user_id):
-        """
-        Return the most recently created interview session (any type) for a user,
-        or None if the user has no sessions.
-        """
+        """Return the most recently created interview session (any type) for a user, or None."""
         if not user_id:
             return None
         db = get_db()
@@ -306,10 +288,6 @@ class InterviewSession:
         """
         Retrieve interview sessions for a given user with their associated evaluation reports.
         Returns a list of dicts containing session data and report metrics.
-
-        Args:
-            user_id:      The student's user ID.
-            session_type: Optional filter — 'full_interview', 'practice', or None (all).
         """
         if not user_id:
             return []
@@ -414,7 +392,7 @@ class InterviewSession:
 
     @classmethod
     def _from_row(cls, row):
-        """Construct an InterviewSession instance from a SQLite Row."""
+        """Construct an InterviewSession instance from a Row."""
         keys = row.keys() if hasattr(row, 'keys') else []
         return cls(
             id=row['id'],

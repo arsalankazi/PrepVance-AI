@@ -89,7 +89,7 @@ class User:
 
     def delete_resume(self, upload_folder=None):
         """
-        Delete the physical resume file from disk and clear resume columns in SQLite.
+        Delete the physical resume file from disk and clear resume columns.
         """
         if self.resume_filename and upload_folder:
             file_path = Path(upload_folder) / self.resume_filename
@@ -118,6 +118,9 @@ class User:
         """
         Create and persist a new Student user in the database.
         Returns the created User instance.
+
+        Raises:
+            RuntimeError: if the INSERT succeeds but the new row cannot be read back.
         """
         db = get_db()
         email_clean = email.strip().lower()
@@ -134,7 +137,12 @@ class User:
         db.commit()
 
         user_id = cursor.lastrowid
-        return cls.get_by_id(user_id)
+        if not user_id:
+            raise RuntimeError("User INSERT did not return a row id.")
+        created = cls.get_by_id(user_id)
+        if not created:
+            raise RuntimeError(f"User #{user_id} could not be read back after insert.")
+        return created
 
     @classmethod
     def get_by_id(cls, user_id):
@@ -151,12 +159,15 @@ class User:
 
     @classmethod
     def get_by_email(cls, email):
-        """Retrieve a user by their unique email address."""
+        """Retrieve a user by their unique email address (case-insensitive)."""
         if not email:
             return None
         db = get_db()
         cursor = db.cursor()
-        cursor.execute("SELECT * FROM users WHERE email = ? COLLATE NOCASE;", (email.strip().lower(),))
+        cursor.execute(
+            "SELECT * FROM users WHERE LOWER(email) = LOWER(?);",
+            (email.strip().lower(),)
+        )
         row = cursor.fetchone()
         if not row:
             return None
@@ -202,7 +213,7 @@ class User:
 
     @classmethod
     def _from_row(cls, row):
-        """Construct a User instance from a SQLite Row."""
+        """Construct a User instance from a Row."""
         keys = row.keys() if hasattr(row, 'keys') else []
 
         # Deserialize extracted_skills from JSON string to Python list

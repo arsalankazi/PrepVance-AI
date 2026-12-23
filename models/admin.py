@@ -30,6 +30,9 @@ class Admin:
         """
         Create and persist a new Administrator in the database.
         Returns the created Admin instance.
+
+        Raises:
+            RuntimeError: if the INSERT succeeds but the new row cannot be read back.
         """
         db = get_db()
         email_clean = email.strip().lower()
@@ -46,7 +49,12 @@ class Admin:
         db.commit()
 
         admin_id = cursor.lastrowid
-        return cls.get_by_id(admin_id)
+        if not admin_id:
+            raise RuntimeError("Admin INSERT did not return a row id.")
+        created = cls.get_by_id(admin_id)
+        if not created:
+            raise RuntimeError(f"Admin #{admin_id} could not be read back after insert.")
+        return created
 
     @classmethod
     def get_by_id(cls, admin_id):
@@ -63,12 +71,15 @@ class Admin:
 
     @classmethod
     def get_by_email(cls, email):
-        """Retrieve an admin by their unique email address."""
+        """Retrieve an admin by their unique email address (case-insensitive)."""
         if not email:
             return None
         db = get_db()
         cursor = db.cursor()
-        cursor.execute("SELECT * FROM admins WHERE email = ? COLLATE NOCASE;", (email.strip().lower(),))
+        cursor.execute(
+            "SELECT * FROM admins WHERE LOWER(email) = LOWER(?);",
+            (email.strip().lower(),)
+        )
         row = cursor.fetchone()
         if not row:
             return None
@@ -81,7 +92,7 @@ class Admin:
 
     @classmethod
     def _from_row(cls, row):
-        """Construct an Admin instance from a SQLite Row."""
+        """Construct an Admin instance from a Row."""
         return cls(
             id=row['id'],
             name=row['name'],
