@@ -8,6 +8,7 @@ EMAIL_REGEX = re.compile(
 )
 
 MIN_PASSWORD_LENGTH = 8
+MAX_PASSWORD_LENGTH = 128
 
 
 def validate_email_format(email):
@@ -23,10 +24,12 @@ def validate_registration(name, email, password, confirm_password=None):
     """
     Validate student registration fields.
     Returns (is_valid: bool, error_message: str or None).
+
+    confirm_password is REQUIRED for registration — None or empty string fails.
     """
     if not name or not name.strip():
         return False, "Full name is required."
-    
+
     if len(name.strip()) < 2:
         return False, "Name must be at least 2 characters long."
 
@@ -42,7 +45,14 @@ def validate_registration(name, email, password, confirm_password=None):
     if len(password) < MIN_PASSWORD_LENGTH:
         return False, f"Password must be at least {MIN_PASSWORD_LENGTH} characters long."
 
-    if confirm_password is not None and password != confirm_password:
+    if len(password) > MAX_PASSWORD_LENGTH:
+        return False, f"Password must be {MAX_PASSWORD_LENGTH} characters or fewer."
+
+    # confirm_password is mandatory for registration (defense against bypass via None)
+    if confirm_password is None:
+        return False, "Please confirm your password."
+
+    if password != confirm_password:
         return False, "Passwords do not match."
 
     # Check for duplicate email in users table
@@ -65,5 +75,8 @@ def validate_login(email, password):
 
     if not password:
         return False, "Password is required."
+
+    if len(password) > MAX_PASSWORD_LENGTH:
+        return False, f"Password must be {MAX_PASSWORD_LENGTH} characters or fewer."
 
     return True, None
