@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Mentor Dashboard | PrepVance AI{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <h1>Mentor Dashboard</h1>
+        <p class="dashboard-subtitle">Read-only view of your assigned batches and students.</p>
+    </div>
+
+    {% if batch_cards %}
+    <div class="stats-grid">
+        {% for item in batch_cards %}
+        <div class="stat-card">
+            <h3>{{ item.batch.name }}</h3>
+            {% if item.batch.department or item.batch.year %}
+            <p class="muted">
+                {{ item.batch.department or '' }}{% if item.batch.year %} · {{ item.batch.year }}{% endif %}
+            </p>
+            {% endif %}
+            <p><strong>Students:</strong> {{ item.student_count }}</p>
+            <p><strong>Total Sessions:</strong> {{ item.total_sessions }}</p>
+            <p><strong>Avg Score:</strong> {{ item.avg_score if item.avg_score is not none else 'N/A' }}</p>
+            <a class="btn btn-primary" href="{{ url_for('mentor.batch_detail', batch_id=item.batch.id) }}">View
+                Batch</a>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p>No batches assigned to you yet. Contact your administrator.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

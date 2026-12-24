@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}{{ student.name }} — Mentor View | PrepVance AI{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <a href="{{ url_for('mentor.dashboard') }}">&larr; Back to Mentor Dashboard</a>
+        <h1>{{ student.name }}</h1>
+        <p class="muted">{{ student.email }}</p>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h3>Total Sessions</h3>
+            <p>{{ total_sessions }}</p>
+        </div>
+        <div class="stat-card">
+            <h3>Completed</h3>
+            <p>{{ completed_sessions }}</p>
+        </div>
+        <div class="stat-card">
+            <h3>Avg Score</h3>
+            <p>{{ avg_score if avg_score is not none else 'N/A' }}</p>
+        </div>
+        <div class="stat-card">
+            <h3>Weak Topics</h3>
+            <p>{{ weak_topics|length }}</p>
+        </div>
+    </div>
+
+    <h2>Interview Reports (read-only)</h2>
+    {% if reports %}
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Session</th>
+                <th>Role</th>
+                <th>Technical</th>
+                <th>Communication</th>
+                <th>Overall</th>
+                <th>Confidence</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in reports %}
+            <tr>
+                <td>#{{ r.session_id }}</td>
+                <td>{{ r.job_role }}</td>
+                <td>{{ r.technical_score }}</td>
+                <td>{{ r.communication_score }}</td>
+                <td>{{ r.overall_score }}</td>
+                <td>{{ r.confidence_level }}</td>
+                <td>{{ r.report_created_at or r.session_created_at or '' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <p>No reports available yet.</p>
+    </div>
+    {% endif %}
+
+    <h2>Weak Topics</h2>
+    {% if weak_topics %}
+    <ul>
+        {% for topic, data in weak_topics.items() %}
+        <li><strong>{{ topic }}</strong> — {{ data.count }} occurrences, avg score {{ data.avg_score }}</li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty-state">
+        <p>No weak topics identified.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

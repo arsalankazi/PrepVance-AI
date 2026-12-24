@@ -38,6 +38,30 @@ def _initialize_database():
 def _run_postgres_migrations():
     """Safely apply column additions and indexes for existing PostgreSQL database tables."""
     statements = [
+        # Mentor/batch tables first (users.batch_id FK targets batches)
+        """CREATE TABLE IF NOT EXISTS batches (
+            id SERIAL PRIMARY KEY,
+            name VARCHAR(255) NOT NULL,
+            department VARCHAR(255) DEFAULT NULL,
+            year INTEGER DEFAULT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );""",
+        """CREATE TABLE IF NOT EXISTS mentor_profiles (
+            id SERIAL PRIMARY KEY,
+            user_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+            designation VARCHAR(255) DEFAULT NULL,
+            department VARCHAR(255) DEFAULT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );""",
+        """CREATE TABLE IF NOT EXISTS mentor_batch_assignments (
+            id SERIAL PRIMARY KEY,
+            mentor_id INTEGER NOT NULL REFERENCES mentor_profiles(id) ON DELETE CASCADE,
+            batch_id INTEGER NOT NULL REFERENCES batches(id) ON DELETE CASCADE,
+            assigned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(mentor_id, batch_id)
+        );""",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'student';",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS batch_id INTEGER DEFAULT NULL REFERENCES batches(id) ON DELETE SET NULL;",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS resume_filename VARCHAR(255) DEFAULT NULL;",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS resume_uploaded_at TIMESTAMP DEFAULT NULL;",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS extracted_skills TEXT DEFAULT NULL;",
@@ -49,6 +73,11 @@ def _run_postgres_migrations():
         "ALTER TABLE interview_sessions ADD COLUMN IF NOT EXISTS avatar_mode VARCHAR(20) NOT NULL DEFAULT 'general';",
         "ALTER TABLE interview_sessions ADD COLUMN IF NOT EXISTS faculty_avatar VARCHAR(50) DEFAULT NULL;",
         "ALTER TABLE interview_reports ADD COLUMN IF NOT EXISTS introduction_feedback TEXT DEFAULT NULL;",
+        "CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);",
+        "CREATE INDEX IF NOT EXISTS idx_users_batch ON users(batch_id);",
+        "CREATE INDEX IF NOT EXISTS idx_mentor_profiles_user ON mentor_profiles(user_id);",
+        "CREATE INDEX IF NOT EXISTS idx_mentor_assign_mentor ON mentor_batch_assignments(mentor_id);",
+        "CREATE INDEX IF NOT EXISTS idx_mentor_assign_batch ON mentor_batch_assignments(batch_id);",
         "CREATE INDEX IF NOT EXISTS idx_sessions_type ON interview_sessions(session_type);",
         "CREATE INDEX IF NOT EXISTS idx_sessions_interview_type ON interview_sessions(interview_type);",
         "CREATE INDEX IF NOT EXISTS idx_sessions_difficulty ON interview_sessions(difficulty_level);",
@@ -62,7 +91,7 @@ def _run_postgres_migrations():
                 conn.commit()
             except Exception as stmt_err:
                 conn.rollback()
-                print(f"[PostgreSQL Migration Warning] Statement failed: {stmt} -> {stmt_err}")
+                print(f"[PostgreSQL Migration Warning] Statement failed: {stmt[:80]} -> {stmt_err}")
     except Exception as e:
         print(f"[PostgreSQL Migration Error] Failed to run migrations: {e}")
 
@@ -73,6 +102,7 @@ def _ensure_postgres_defaults():
         conn = get_db()
         cursor = conn.cursor()
         cursor.execute("ALTER TABLE users ALTER COLUMN onboarding_completed SET DEFAULT 0;")
+        cursor.execute("ALTER TABLE users ALTER COLUMN role SET DEFAULT 'student';")
         cursor.execute("ALTER TABLE users ALTER COLUMN created_at SET DEFAULT CURRENT_TIMESTAMP;")
         cursor.execute("ALTER TABLE admins ALTER COLUMN created_at SET DEFAULT CURRENT_TIMESTAMP;")
         cursor.execute("ALTER TABLE interview_sessions ALTER COLUMN status SET DEFAULT 'setup';")
@@ -93,10 +123,12 @@ def _ensure_postgres_defaults():
         cursor.execute("ALTER TABLE interview_reports ALTER COLUMN created_at SET DEFAULT CURRENT_TIMESTAMP;")
         cursor.execute("ALTER TABLE question_feedback ALTER COLUMN score SET DEFAULT 0;")
         cursor.execute("ALTER TABLE question_feedback ALTER COLUMN created_at SET DEFAULT CURRENT_TIMESTAMP;")
+        cursor.execute("ALTER TABLE batches ALTER COLUMN created_at SET DEFAULT CURRENT_TIMESTAMP;")
+        cursor.execute("ALTER TABLE mentor_profiles ALTER COLUMN created_at SET DEFAULT CURRENT_TIMESTAMP;")
+        cursor.execute("ALTER TABLE mentor_batch_assignments ALTER COLUMN assigned_at SET DEFAULT CURRENT_TIMESTAMP;")
         conn.commit()
     except Exception:
         pass
-
 
 
 def _execute_sqlite_schema():
@@ -108,27 +140,80 @@ def _execute_sqlite_schema():
     conn.commit()
 
 
+def _sqlite_columns(cursor, table):
+    """Return a set of column names for a SQLite table (handles Row/dict)."""
+    cursor.execute(f"PRAGMA table_info({table});")
+    rows = cursor.fetchall()
+    cols = set()
+    for row in rows:
+        if isinstance(row, dict) or hasattr(row, 'keys'):
+            try:
+                cols.add(row['name'])
+            except Exception:
+                pass
+        else:
+            # PRAGMA table_info: (cid, name, type, notnull, dflt_value, pk)
+            cols.add(row[1])
+    return cols
+
+
 def _run_sqlite_migrations():
-    """Safely apply column additions for existing SQLite database tables."""
+    """Safely apply column additions and new tables for existing SQLite DBs."""
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute("PRAGMA table_info(users);")
-    rows = cursor.fetchall()
-    
-    columns = [row['name'] if isinstance(row, dict) or hasattr(row, 'keys') else row[1] for row in rows]
-    
-    if 'resume_filename' not in columns:
-        cursor.execute("ALTER TABLE users ADD COLUMN resume_filename TEXT DEFAULT NULL;")
-    if 'resume_uploaded_at' not in columns:
-        cursor.execute("ALTER TABLE users ADD COLUMN resume_uploaded_at TIMESTAMP DEFAULT NULL;")
-    if 'extracted_skills' not in columns:
-        cursor.execute("ALTER TABLE users ADD COLUMN extracted_skills TEXT DEFAULT NULL;")
-    if 'onboarding_completed' not in columns:
-        cursor.execute("ALTER TABLE users ADD COLUMN onboarding_completed INTEGER NOT NULL DEFAULT 0;")
 
-    # Ensure interview_sessions table exists
-    cursor.execute(
-        """
+    # ---- users: existing + new columns ----
+    user_cols = _sqlite_columns(cursor, 'users')
+    if 'resume_filename' not in user_cols:
+        cursor.execute("ALTER TABLE users ADD COLUMN resume_filename TEXT DEFAULT NULL;")
+    if 'resume_uploaded_at' not in user_cols:
+        cursor.execute("ALTER TABLE users ADD COLUMN resume_uploaded_at TIMESTAMP DEFAULT NULL;")
+    if 'extracted_skills' not in user_cols:
+        cursor.execute("ALTER TABLE users ADD COLUMN extracted_skills TEXT DEFAULT NULL;")
+    if 'onboarding_completed' not in user_cols:
+        cursor.execute("ALTER TABLE users ADD COLUMN onboarding_completed INTEGER NOT NULL DEFAULT 0;")
+    if 'role' not in user_cols:
+        cursor.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'student';")
+    if 'batch_id' not in user_cols:
+        cursor.execute("ALTER TABLE users ADD COLUMN batch_id INTEGER DEFAULT NULL;")
+
+    # ---- batches / mentor_profiles / mentor_batch_assignments ----
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS batches (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            name       TEXT    NOT NULL,
+            department TEXT    DEFAULT NULL,
+            year       INTEGER DEFAULT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS mentor_profiles (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id     INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+            designation TEXT    DEFAULT NULL,
+            department  TEXT    DEFAULT NULL,
+            created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS mentor_batch_assignments (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            mentor_id   INTEGER NOT NULL REFERENCES mentor_profiles(id) ON DELETE CASCADE,
+            batch_id    INTEGER NOT NULL REFERENCES batches(id) ON DELETE CASCADE,
+            assigned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(mentor_id, batch_id)
+        );
+    """)
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_users_batch ON users(batch_id);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_batches_name ON batches(name);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_mentor_profiles_user ON mentor_profiles(user_id);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_mentor_assign_mentor ON mentor_batch_assignments(mentor_id);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_mentor_assign_batch ON mentor_batch_assignments(batch_id);")
+
+    # ---- interview_sessions ----
+    cursor.execute("""
         CREATE TABLE IF NOT EXISTS interview_sessions (
             id                 INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id            INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -141,60 +226,28 @@ def _run_sqlite_migrations():
                                        CHECK(session_type IN ('full_interview', 'practice')),
             created_at         TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
-        """
-    )
-    cursor.execute(
-        "CREATE INDEX IF NOT EXISTS idx_sessions_user ON interview_sessions(user_id);"
-    )
+    """)
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_user ON interview_sessions(user_id);")
 
-    cursor.execute("PRAGMA table_info(interview_sessions);")
-    session_cols = [
-        row['name'] if isinstance(row, dict) or hasattr(row, 'keys') else row[1]
-        for row in cursor.fetchall()
-    ]
+    session_cols = _sqlite_columns(cursor, 'interview_sessions')
     if 'session_type' not in session_cols:
-        cursor.execute(
-            "ALTER TABLE interview_sessions "
-            "ADD COLUMN session_type TEXT NOT NULL DEFAULT 'full_interview';"
-        )
+        cursor.execute("ALTER TABLE interview_sessions ADD COLUMN session_type TEXT NOT NULL DEFAULT 'full_interview';")
     if 'interview_type' not in session_cols:
-        cursor.execute(
-            "ALTER TABLE interview_sessions "
-            "ADD COLUMN interview_type TEXT NOT NULL DEFAULT 'mixed';"
-        )
+        cursor.execute("ALTER TABLE interview_sessions ADD COLUMN interview_type TEXT NOT NULL DEFAULT 'mixed';")
     if 'total_questions' not in session_cols:
-        cursor.execute(
-            "ALTER TABLE interview_sessions "
-            "ADD COLUMN total_questions INTEGER NOT NULL DEFAULT 8;"
-        )
+        cursor.execute("ALTER TABLE interview_sessions ADD COLUMN total_questions INTEGER NOT NULL DEFAULT 8;")
     if 'difficulty_level' not in session_cols:
-        cursor.execute(
-            "ALTER TABLE interview_sessions "
-            "ADD COLUMN difficulty_level TEXT NOT NULL DEFAULT 'medium';"
-        )
+        cursor.execute("ALTER TABLE interview_sessions ADD COLUMN difficulty_level TEXT NOT NULL DEFAULT 'medium';")
     if 'avatar_mode' not in session_cols:
-        cursor.execute(
-            "ALTER TABLE interview_sessions "
-            "ADD COLUMN avatar_mode TEXT NOT NULL DEFAULT 'general';"
-        )
+        cursor.execute("ALTER TABLE interview_sessions ADD COLUMN avatar_mode TEXT NOT NULL DEFAULT 'general';")
     if 'faculty_avatar' not in session_cols:
-        cursor.execute(
-            "ALTER TABLE interview_sessions "
-            "ADD COLUMN faculty_avatar TEXT DEFAULT NULL;"
-        )
-    cursor.execute(
-        "CREATE INDEX IF NOT EXISTS idx_sessions_type ON interview_sessions(session_type);"
-    )
-    cursor.execute(
-        "CREATE INDEX IF NOT EXISTS idx_sessions_interview_type ON interview_sessions(interview_type);"
-    )
-    cursor.execute(
-        "CREATE INDEX IF NOT EXISTS idx_sessions_difficulty ON interview_sessions(difficulty_level);"
-    )
+        cursor.execute("ALTER TABLE interview_sessions ADD COLUMN faculty_avatar TEXT DEFAULT NULL;")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_type ON interview_sessions(session_type);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_interview_type ON interview_sessions(interview_type);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_difficulty ON interview_sessions(difficulty_level);")
 
-    # Ensure interview_messages table exists
-    cursor.execute(
-        """
+    # ---- interview_messages ----
+    cursor.execute("""
         CREATE TABLE IF NOT EXISTS interview_messages (
             id           INTEGER PRIMARY KEY AUTOINCREMENT,
             session_id   INTEGER NOT NULL REFERENCES interview_sessions(id) ON DELETE CASCADE,
@@ -202,15 +255,11 @@ def _run_sqlite_migrations():
             message_text TEXT    NOT NULL,
             created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
-        """
-    )
-    cursor.execute(
-        "CREATE INDEX IF NOT EXISTS idx_messages_session ON interview_messages(session_id);"
-    )
+    """)
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_messages_session ON interview_messages(session_id);")
 
-    # Ensure interview_reports table exists
-    cursor.execute(
-        """
+    # ---- interview_reports ----
+    cursor.execute("""
         CREATE TABLE IF NOT EXISTS interview_reports (
             id                  INTEGER PRIMARY KEY AUTOINCREMENT,
             session_id          INTEGER NOT NULL REFERENCES interview_sessions(id) ON DELETE CASCADE,
@@ -225,26 +274,15 @@ def _run_sqlite_migrations():
             introduction_feedback TEXT   DEFAULT NULL,
             created_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
-        """
-    )
-    cursor.execute(
-        "CREATE INDEX IF NOT EXISTS idx_reports_session ON interview_reports(session_id);"
-    )
+    """)
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_reports_session ON interview_reports(session_id);")
 
-    # Safe migration: add introduction_feedback if missing (for existing SQLite DBs)
-    cursor.execute("PRAGMA table_info(interview_reports);")
-    report_cols = [
-        row['name'] if isinstance(row, dict) or hasattr(row, 'keys') else row[1]
-        for row in cursor.fetchall()
-    ]
+    report_cols = _sqlite_columns(cursor, 'interview_reports')
     if 'introduction_feedback' not in report_cols:
-        cursor.execute(
-            "ALTER TABLE interview_reports ADD COLUMN introduction_feedback TEXT DEFAULT NULL;"
-        )
+        cursor.execute("ALTER TABLE interview_reports ADD COLUMN introduction_feedback TEXT DEFAULT NULL;")
 
-    # Ensure question_feedback table exists
-    cursor.execute(
-        """
+    # ---- question_feedback ----
+    cursor.execute("""
         CREATE TABLE IF NOT EXISTS question_feedback (
             id             INTEGER PRIMARY KEY AUTOINCREMENT,
             session_id     INTEGER NOT NULL REFERENCES interview_sessions(id) ON DELETE CASCADE,
@@ -256,14 +294,9 @@ def _run_sqlite_migrations():
             score          INTEGER NOT NULL DEFAULT 0,
             created_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
-        """
-    )
-    cursor.execute(
-        "CREATE INDEX IF NOT EXISTS idx_qfeedback_session ON question_feedback(session_id);"
-    )
-    cursor.execute(
-        "CREATE INDEX IF NOT EXISTS idx_qfeedback_topic ON question_feedback(topic);"
-    )
+    """)
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_qfeedback_session ON question_feedback(session_id);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_qfeedback_topic ON question_feedback(topic);")
 
     conn.commit()
     print("[SQLite Migration] SQLite migrations applied successfully.")

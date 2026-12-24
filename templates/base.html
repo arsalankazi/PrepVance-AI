@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,10 +14,12 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     {% block extra_head %}{% endblock %}
 </head>
+
 <body>
     <header class="site-header">
         <div class="header-container">
-            <a href="{% if session.get('role') == 'admin' %}{{ url_for('admin.dashboard') }}{% elif session.get('role') == 'student' %}{{ url_for('student.dashboard') }}{% else %}{{ url_for('main.index') }}{% endif %}" class="navbar-brand" aria-label="PrepVance AI Home">
+            <a href="{% if session.get('role') == 'admin' %}{{ url_for('admin.dashboard') }}{% elif session.get('role') == 'mentor' %}{{ url_for('mentor.dashboard') }}{% elif session.get('role') == 'student' %}{{ url_for('student.dashboard') }}{% else %}{{ url_for('main.index') }}{% endif %}"
+                class="navbar-brand" aria-label="PrepVance AI Home">
                 <div class="brand-icon">
                     <span class="brand-icon-text">PV</span>
                 </div>
@@ -27,44 +30,52 @@
 
             <nav class="nav-links">
                 {% if session.get('role') == 'admin' %}
-                    <a href="{{ url_for('admin.dashboard') }}" class="nav-link">Dashboard</a>
-                    <span class="user-greeting admin-greeting">
-                        <span class="role-pill pill-admin">Admin</span>
-                        {{ session.get('admin_name') }}
-                    </span>
-                    <a href="{{ url_for('auth.admin_logout') }}" class="nav-btn btn-outline">Logout</a>
+                <a href="{{ url_for('admin.dashboard') }}" class="nav-link">Dashboard</a>
+                <span class="user-greeting admin-greeting">
+                    <span class="role-pill pill-admin">Admin</span>
+                    {{ session.get('admin_name') }}
+                </span>
+                <a href="{{ url_for('auth.admin_logout') }}" class="nav-btn btn-outline">Logout</a>
+                {% elif session.get('role') == 'mentor' %}
+                <a href="{{ url_for('mentor.dashboard') }}" class="nav-link">Dashboard</a>
+                <span class="user-greeting">
+                    <span class="role-pill pill-student">Mentor</span>
+                    {{ session.get('mentor_name') }}
+                </span>
+                <a href="{{ url_for('auth.logout') }}" class="nav-btn btn-outline">Logout</a>
                 {% elif session.get('role') == 'student' %}
-                    <a href="{{ url_for('student.dashboard') }}" class="nav-link">Dashboard</a>
-                    <a href="{{ url_for('student.interview_history') }}" class="nav-link">History</a>
-                    <a href="{{ url_for('student.profile') }}" class="nav-link">Profile</a>
-                    <span class="user-greeting">
-                        <span class="role-pill pill-student">Student</span>
-                        {{ session.get('user_name') }}
-                    </span>
-                    <a href="{{ url_for('auth.logout') }}" class="nav-btn btn-outline">Logout</a>
+                <a href="{{ url_for('student.dashboard') }}" class="nav-link">Dashboard</a>
+                <a href="{{ url_for('student.interview_history') }}" class="nav-link">History</a>
+                <a href="{{ url_for('student.profile') }}" class="nav-link">Profile</a>
+                <span class="user-greeting">
+                    <span class="role-pill pill-student">Student</span>
+                    {{ session.get('user_name') }}
+                </span>
+                <a href="{{ url_for('auth.logout') }}" class="nav-btn btn-outline">Logout</a>
                 {% else %}
-                    <a href="{{ url_for('auth.login') }}" class="nav-link">Sign In</a>
-                    <a href="{{ url_for('auth.register') }}" class="nav-btn btn-primary-sm">Get Started</a>
+                <a href="{{ url_for('auth.login') }}" class="nav-link">Sign In</a>
+                <a href="{{ url_for('auth.register') }}" class="nav-btn btn-primary-sm">Get Started</a>
                 {% endif %}
             </nav>
         </div>
     </header>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            <div class="flash-wrapper">
-                <div class="flash-container">
-                    {% for category, message in messages %}
-                        <div class="flash-alert flash-{{ category }}" role="alert">
-                            <span class="flash-icon">
-                                {% if category == 'success' %}✓{% elif category == 'error' %}⚠️{% elif category == 'warning' %}!{% else %}ℹ️{% endif %}
-                            </span>
-                            <span class="flash-message">{{ message }}</span>
-                        </div>
-                    {% endfor %}
-                </div>
+    {% if messages %}
+    <div class="flash-wrapper">
+        <div class="flash-container">
+            {% for category, message in messages %}
+            <div class="flash-alert flash-{{ category }}" role="alert">
+                <span class="flash-icon">
+                    {% if category == 'success' %}✓{% elif category == 'error' %}⚠️{% elif category == 'warning' %}!{%
+                    else %}ℹ️{% endif %}
+                </span>
+                <span class="flash-message">{{ message }}</span>
             </div>
-        {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
     {% endwith %}
 
     <main class="main-content">
@@ -82,4 +93,5 @@
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
     {% block extra_scripts %}{% endblock %}
 </body>
+
 </html>

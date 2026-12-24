@@ -1,5 +1,14 @@
 -- Schema definition for PrepVance AI
 
+-- Batches table (must exist before users.batch_id FK target)
+CREATE TABLE IF NOT EXISTS batches (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    name       TEXT    NOT NULL,
+    department TEXT    DEFAULT NULL,
+    year       INTEGER DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Students / Users table
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -10,6 +19,8 @@ CREATE TABLE IF NOT EXISTS users (
     resume_uploaded_at TIMESTAMP DEFAULT NULL,
     extracted_skills TEXT DEFAULT NULL,
     onboarding_completed INTEGER NOT NULL DEFAULT 0,
+    role TEXT NOT NULL DEFAULT 'student',
+    batch_id INTEGER DEFAULT NULL REFERENCES batches(id) ON DELETE SET NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -20,6 +31,24 @@ CREATE TABLE IF NOT EXISTS admins (
     email TEXT UNIQUE NOT NULL COLLATE NOCASE,
     password_hash TEXT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Mentor profiles (1:1 with users where role='mentor')
+CREATE TABLE IF NOT EXISTS mentor_profiles (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    designation TEXT    DEFAULT NULL,
+    department  TEXT    DEFAULT NULL,
+    created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Mentor <-> Batch assignments
+CREATE TABLE IF NOT EXISTS mentor_batch_assignments (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    mentor_id   INTEGER NOT NULL REFERENCES mentor_profiles(id) ON DELETE CASCADE,
+    batch_id    INTEGER NOT NULL REFERENCES batches(id) ON DELETE CASCADE,
+    assigned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(mentor_id, batch_id)
 );
 
 -- Interview Sessions table
@@ -85,7 +114,13 @@ CREATE TABLE IF NOT EXISTS question_feedback (
 
 -- Indexes for performance
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
+CREATE INDEX IF NOT EXISTS idx_users_batch ON users(batch_id);
 CREATE INDEX IF NOT EXISTS idx_admins_email ON admins(email);
+CREATE INDEX IF NOT EXISTS idx_batches_name ON batches(name);
+CREATE INDEX IF NOT EXISTS idx_mentor_profiles_user ON mentor_profiles(user_id);
+CREATE INDEX IF NOT EXISTS idx_mentor_assign_mentor ON mentor_batch_assignments(mentor_id);
+CREATE INDEX IF NOT EXISTS idx_mentor_assign_batch ON mentor_batch_assignments(batch_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON interview_sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_type ON interview_sessions(session_type);
 CREATE INDEX IF NOT EXISTS idx_messages_session ON interview_messages(session_id);

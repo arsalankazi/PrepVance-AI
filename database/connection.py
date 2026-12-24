@@ -22,6 +22,15 @@ migrate = Migrate()
 # SQLAlchemy Declarative Models for Flask-Migrate / Alembic
 # ---------------------------------------------------------------------------
 
+class BatchModel(db.Model):
+    __tablename__ = 'batches'
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    name = db.Column(db.String(255), nullable=False)
+    department = db.Column(db.String(255), nullable=True)
+    year = db.Column(db.Integer, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, server_default=func.now())
+
+
 class UserModel(db.Model):
     __tablename__ = 'users'
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
@@ -32,7 +41,27 @@ class UserModel(db.Model):
     resume_uploaded_at = db.Column(db.DateTime, nullable=True)
     extracted_skills = db.Column(db.Text, nullable=True)
     onboarding_completed = db.Column(db.Integer, default=0, server_default='0', nullable=False)
+    role = db.Column(db.String(20), default='student', server_default='student', nullable=False, index=True)
+    batch_id = db.Column(db.Integer, db.ForeignKey('batches.id', ondelete='SET NULL'), nullable=True, index=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, server_default=func.now())
+
+
+class MentorProfileModel(db.Model):
+    __tablename__ = 'mentor_profiles'
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False, unique=True, index=True)
+    designation = db.Column(db.String(255), nullable=True)
+    department = db.Column(db.String(255), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, server_default=func.now())
+
+
+class MentorBatchAssignmentModel(db.Model):
+    __tablename__ = 'mentor_batch_assignments'
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    mentor_id = db.Column(db.Integer, db.ForeignKey('mentor_profiles.id', ondelete='CASCADE'), nullable=False, index=True)
+    batch_id = db.Column(db.Integer, db.ForeignKey('batches.id', ondelete='CASCADE'), nullable=False, index=True)
+    assigned_at = db.Column(db.DateTime, default=datetime.utcnow, server_default=func.now())
+    __table_args__ = (db.UniqueConstraint('mentor_id', 'batch_id', name='uq_mentor_batch'),)
 
 
 class AdminModel(db.Model):
@@ -97,7 +126,6 @@ class QuestionFeedbackModel(db.Model):
     topic = db.Column(db.String(150), nullable=False, index=True)
     score = db.Column(db.Integer, default=0, server_default='0', nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, server_default=func.now())
-
 
 
 # ---------------------------------------------------------------------------
@@ -174,14 +202,12 @@ class PostgresCursorWrapper:
         - Replaces ? with %s outside string literals
         - Translates COLLATE NOCASE to case-insensitive comparison
         """
-        # Case insensitive comparison conversion
         sql = re.sub(
             r'(\w+)\s*=\s*\?\s*COLLATE\s+NOCASE',
             r'LOWER(\1) = LOWER(?)',
             sql,
             flags=re.IGNORECASE
         )
-        # Replace ? with %s outside single-quoted string literals
         parts = re.split(r"('(?:''|[^'])*')", sql)
         for i in range(0, len(parts), 2):
             parts[i] = parts[i].replace('?', '%s')
@@ -191,7 +217,6 @@ class PostgresCursorWrapper:
         converted_sql = self._convert_sql(sql)
         self.lastrowid = None
 
-        # Check if INSERT query without RETURNING clause
         is_insert = bool(re.match(r'^\s*INSERT\s+INTO\s+', sql, re.IGNORECASE))
         has_returning = 'RETURNING' in sql.upper()
 
@@ -207,7 +232,6 @@ class PostgresCursorWrapper:
                     self.lastrowid = res[0]
                 return self
             except Exception:
-                # If RETURNING id is not applicable, rollback and execute standard statement
                 self._conn.rollback()
 
         if params is not None:
@@ -297,7 +321,6 @@ def get_db():
     is_testing = current_app.config.get('TESTING', False)
     db_path = current_app.config.get('DATABASE_PATH')
 
-    # SQLite connection for testing or local SQLite config
     if is_testing or uri.startswith('sqlite:') or 'sqlite' in uri or (not uri and db_path):
         sqlite_file = db_path if db_path else (uri.replace('sqlite:///', '') if uri else ':memory:')
         conn = sqlite3.connect(sqlite_file)
@@ -306,7 +329,6 @@ def get_db():
         g.db_conn = conn
         return g.db_conn
 
-    # PostgreSQL connection via SQLAlchemy raw_connection
     raw_conn = db.engine.raw_connection()
     g.db_conn = PostgresConnectionWrapper(raw_conn)
     return g.db_conn

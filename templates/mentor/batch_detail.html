@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}{{ batch.name }} — Mentor View | PrepVance AI{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <a href="{{ url_for('mentor.dashboard') }}">&larr; Back to Mentor Dashboard</a>
+        <h1>{{ batch.name }}</h1>
+        {% if batch.department or batch.year %}
+        <p class="muted">{{ batch.department or '' }}{% if batch.year %} · {{ batch.year }}{% endif %}</p>
+        {% endif %}
+    </div>
+
+    {% if student_rows %}
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Student</th>
+                <th>Email</th>
+                <th>Total Sessions</th>
+                <th>Completed</th>
+                <th>Avg Score</th>
+                <th>Weak Topics</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in student_rows %}
+            <tr>
+                <td>{{ row.student.name }}</td>
+                <td>{{ row.student.email }}</td>
+                <td>{{ row.total_sessions }}</td>
+                <td>{{ row.completed_sessions }}</td>
+                <td>{{ row.avg_score if row.avg_score is not none else 'N/A' }}</td>
+                <td>{{ row.weak_topics_count }}</td>
+                <td><a class="btn btn-outline"
+                        href="{{ url_for('mentor.student_detail', user_id=row.student.id) }}">View</a></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <p>No students are assigned to this batch yet.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
