@@ -1,81 +1,62 @@
 {% extends "base.html" %}
 
-{% block title %}IMRD Faculty Interview Setup - PrepVance AI{% endblock %}
+{% block title %}{{ college_name }} Faculty Interview Setup - PrepVance AI{% endblock %}
 
 {% block content %}
 <div class="interview-setup-container">
     <!-- Hero Banner with College Campus Background -->
-    <div class="faculty-hero-banner reveal-on-scroll" style="background-image: linear-gradient(135deg, rgba(11, 15, 25, 0.88) 0%, rgba(15, 23, 42, 0.94) 100%), url('{{ url_for('static', filename='js/avatar/img/college_background.jpg') }}');">
-        <a href="{{ url_for('student.interview_setup') }}" class="back-link faculty-back-link">&larr; Back to Interview Setup</a>
+    <div class="faculty-hero-banner reveal-on-scroll"
+        style="background-image: linear-gradient(135deg, rgba(11, 15, 25, 0.88) 0%, rgba(15, 23, 42, 0.94) 100%), url('{{ url_for('static', filename='js/avatar/img/college_background.jpg') }}');">
+        <a href="{{ url_for('student.interview_setup') }}" class="back-link faculty-back-link">&larr; Back to Interview
+            Setup</a>
         <div class="faculty-hero-content">
-            <div class="welcome-badge" style="background: rgba(99, 102, 241, 0.25); color: #c7d2fe; border: 1px solid rgba(99, 102, 241, 0.4); margin-bottom: 0.5rem;">
-                IMRD Campus Edition
+            <div class="welcome-badge"
+                style="background: rgba(99, 102, 241, 0.25); color: #c7d2fe; border: 1px solid rgba(99, 102, 241, 0.4); margin-bottom: 0.5rem;">
+                {{ college_name }} Campus Edition
             </div>
-            <h1 class="faculty-hero-title">IMRD Faculty Interview</h1>
+            <h1 class="faculty-hero-title">{{ college_name }} Faculty Interview</h1>
             <p class="faculty-hero-subtitle">
-                Choose your interviewer from the faculty and prepare for your college campus placement and technical viva.
+                Choose your interviewer from the faculty and prepare for your college campus placement and technical
+                viva.
             </p>
         </div>
     </div>
 
     <!-- Setup Form Card -->
     <div class="setup-form-card" style="margin-top: 1.5rem;">
-        <form action="{{ url_for('student.interview_setup_faculty') }}" method="POST" class="setup-form" id="faculty-setup-form">
-            
+        <form action="{{ url_for('student.interview_setup_faculty') }}" method="POST" class="setup-form"
+            id="faculty-setup-form">
+
             <!-- Step 1: Choose Faculty Member -->
             <div class="setup-section" id="section-faculty-picker">
                 <div class="setup-section-header">
                     <span class="setup-step-badge">Step 1</span>
                     <h2 class="setup-section-title">Select Faculty Interviewer</h2>
-                    <p class="setup-section-desc">Choose which respected faculty member will conduct your personalized mock interview.</p>
+                    <p class="setup-section-desc">Choose which respected faculty member will conduct your personalized
+                        mock interview.</p>
                 </div>
 
                 <div class="faculty-grid">
-                    <!-- Director Card (Dr. Vaishali Patil) -->
-                    <label class="faculty-card {% if form_data.get('faculty_avatar') == 'director' %}selected{% endif %}" id="card-faculty-director">
-                        <input 
-                            type="radio" 
-                            name="faculty_avatar" 
-                            value="director" 
-                            class="faculty-radio" 
-                            {% if form_data.get('faculty_avatar') == 'director' %}checked{% endif %}
-                            onchange="selectFaculty('director')"
-                            required
-                        >
+                    {% for faculty in faculty_list %}
+                    <label
+                        class="faculty-card {% if form_data.get('faculty_avatar') == faculty.id %}selected{% endif %}"
+                        id="card-faculty-{{ faculty.id }}">
+                        <input type="radio" name="faculty_avatar" value="{{ faculty.id }}" class="faculty-radio" {% if
+                            form_data.get('faculty_avatar')==faculty.id %}checked{% endif %}
+                            onchange="selectFaculty('{{ faculty.id }}')" required>
                         <div class="faculty-radio-custom"></div>
                         <div class="faculty-photo-wrapper">
-                            <img src="{{ url_for('static', filename='js/avatar/img/director.jpg') }}" alt="Dr. Vaishali Patil" class="faculty-photo-thumb" />
+                            <img src="{{ url_for('static', filename=faculty.photo) }}" alt="{{ faculty.name }}"
+                                class="faculty-photo-thumb" />
                         </div>
                         <div class="faculty-info-box">
-                            <span class="faculty-badge faculty-badge-director">Director</span>
-                            <h3 class="faculty-card-name">Dr. Vaishali Patil</h3>
-                            <p class="faculty-card-role">Director, IMRD</p>
-                            <p class="faculty-card-desc">Comprehensive leadership, core concept evaluation, analytical thinking, and strategic communication.</p>
+                            <span class="faculty-badge faculty-badge-{{ faculty.id }}">{{ faculty.badge }}</span>
+                            <h3 class="faculty-card-name">{{ faculty.name }}</h3>
+                            <p class="faculty-card-role">{{ faculty.title }}</p>
+                            <p class="faculty-card-desc">{{ faculty.description }}</p>
                         </div>
                     </label>
-
-                    <!-- HOD Card (Dr. Manoj Behere) -->
-                    <label class="faculty-card {% if form_data.get('faculty_avatar') == 'hod' %}selected{% endif %}" id="card-faculty-hod">
-                        <input 
-                            type="radio" 
-                            name="faculty_avatar" 
-                            value="hod" 
-                            class="faculty-radio" 
-                            {% if form_data.get('faculty_avatar') == 'hod' %}checked{% endif %}
-                            onchange="selectFaculty('hod')"
-                            required
-                        >
-                        <div class="faculty-radio-custom"></div>
-                        <div class="faculty-photo-wrapper">
-                            <img src="{{ url_for('static', filename='js/avatar/img/hod.jpg') }}" alt="Dr. Manoj Behere" class="faculty-photo-thumb" />
-                        </div>
-                        <div class="faculty-info-box">
-                            <span class="faculty-badge faculty-badge-hod">HOD, MCA &amp; IMCA</span>
-                            <h3 class="faculty-card-name">Dr. Manoj Behere</h3>
-                            <p class="faculty-card-role">HOD, MCA &amp; IMCA</p>
-                            <p class="faculty-card-desc">Rigorous technical questioning, software engineering principles, algorithms, and applied problem solving.</p>
-                        </div>
-                    </label>
+                    {% endfor %}
                 </div>
             </div>
 
@@ -84,33 +65,33 @@
                 <div class="setup-section-header">
                     <span class="setup-step-badge">Step 2</span>
                     <h2 class="setup-section-title">Target Job Role</h2>
-                    <p class="setup-section-desc">Select the position you are practicing for to generate tailored faculty interview questions.</p>
+                    <p class="setup-section-desc">Select the position you are practicing for to generate tailored
+                        faculty interview questions.</p>
                 </div>
 
                 <div class="setup-field-group">
-                    <label for="job_role" class="form-label">Position / Job Role <span class="required-star">*</span></label>
-                    <select name="job_role" id="job_role" class="form-input setup-select" onchange="handleRoleChange(this.value)" required>
-                        <option value="" disabled {% if not form_data.get('job_role') %}selected{% endif %}>— Select a target role —</option>
+                    <label for="job_role" class="form-label">Position / Job Role <span
+                            class="required-star">*</span></label>
+                    <select name="job_role" id="job_role" class="form-input setup-select"
+                        onchange="handleRoleChange(this.value)" required>
+                        <option value="" disabled {% if not form_data.get('job_role') %}selected{% endif %}>— Select a
+                            target role —</option>
                         {% for role in job_roles %}
-                            <option value="{{ role }}" {% if form_data.get('job_role') == role %}selected{% endif %}>
-                                {{ role }}
-                            </option>
+                        <option value="{{ role }}" {% if form_data.get('job_role')==role %}selected{% endif %}>
+                            {{ role }}
+                        </option>
                         {% endfor %}
                     </select>
                 </div>
 
                 <!-- Custom Role Input (Shown when 'Other' is selected) -->
-                <div class="setup-field-group custom-role-wrapper" id="custom-role-group" style="{% if form_data.get('job_role') != 'Other' %}display: none;{% endif %}">
-                    <label for="custom_role" class="form-label">Please specify your target role <span class="required-star">*</span></label>
-                    <input 
-                        type="text" 
-                        name="custom_role" 
-                        id="custom_role" 
-                        class="form-input setup-input" 
+                <div class="setup-field-group custom-role-wrapper" id="custom-role-group"
+                    style="{% if form_data.get('job_role') != 'Other' %}display: none;{% endif %}">
+                    <label for="custom_role" class="form-label">Please specify your target role <span
+                            class="required-star">*</span></label>
+                    <input type="text" name="custom_role" id="custom_role" class="form-input setup-input"
                         placeholder="e.g. Full Stack Developer, Data Scientist…"
-                        value="{{ form_data.get('custom_role', '') }}" 
-                        maxlength="80"
-                    >
+                        value="{{ form_data.get('custom_role', '') }}" maxlength="80">
                     <span class="form-hint">Enter your specific position title (max 80 characters).</span>
                 </div>
             </div>
@@ -125,15 +106,12 @@
 
                 <div class="persona-grid type-grid">
                     <!-- Card 1: Technical Only -->
-                    <label class="persona-card {% if form_data.get('interview_type') == 'technical' %}selected{% endif %}" id="card-type-technical">
-                        <input 
-                            type="radio" 
-                            name="interview_type" 
-                            value="technical" 
-                            class="persona-radio" 
-                            {% if form_data.get('interview_type') == 'technical' %}checked{% endif %}
-                            onchange="selectInterviewType('technical')"
-                        >
+                    <label
+                        class="persona-card {% if form_data.get('interview_type') == 'technical' %}selected{% endif %}"
+                        id="card-type-technical">
+                        <input type="radio" name="interview_type" value="technical" class="persona-radio" {% if
+                            form_data.get('interview_type')=='technical' %}checked{% endif %}
+                            onchange="selectInterviewType('technical')">
                         <div class="persona-radio-custom"></div>
                         <div class="persona-avatar-wrapper avatar-male">
                             <span class="persona-avatar-icon">🛠️</span>
@@ -146,15 +124,11 @@
                     </label>
 
                     <!-- Card 2: General / HR -->
-                    <label class="persona-card {% if form_data.get('interview_type') == 'general' %}selected{% endif %}" id="card-type-general">
-                        <input 
-                            type="radio" 
-                            name="interview_type" 
-                            value="general" 
-                            class="persona-radio" 
-                            {% if form_data.get('interview_type') == 'general' %}checked{% endif %}
-                            onchange="selectInterviewType('general')"
-                        >
+                    <label class="persona-card {% if form_data.get('interview_type') == 'general' %}selected{% endif %}"
+                        id="card-type-general">
+                        <input type="radio" name="interview_type" value="general" class="persona-radio" {% if
+                            form_data.get('interview_type')=='general' %}checked{% endif %}
+                            onchange="selectInterviewType('general')">
                         <div class="persona-radio-custom"></div>
                         <div class="persona-avatar-wrapper avatar-female">
                             <span class="persona-avatar-icon">💬</span>
@@ -167,15 +141,12 @@
                     </label>
 
                     <!-- Card 3: Mixed (Both) -->
-                    <label class="persona-card {% if form_data.get('interview_type', 'mixed') == 'mixed' %}selected{% endif %}" id="card-type-mixed">
-                        <input 
-                            type="radio" 
-                            name="interview_type" 
-                            value="mixed" 
-                            class="persona-radio" 
-                            {% if form_data.get('interview_type', 'mixed') == 'mixed' %}checked{% endif %}
-                            onchange="selectInterviewType('mixed')"
-                        >
+                    <label
+                        class="persona-card {% if form_data.get('interview_type', 'mixed') == 'mixed' %}selected{% endif %}"
+                        id="card-type-mixed">
+                        <input type="radio" name="interview_type" value="mixed" class="persona-radio" {% if
+                            form_data.get('interview_type', 'mixed' )=='mixed' %}checked{% endif %}
+                            onchange="selectInterviewType('mixed')">
                         <div class="persona-radio-custom"></div>
                         <div class="persona-avatar-wrapper avatar-male">
                             <span class="persona-avatar-icon">🎯</span>
@@ -198,29 +169,30 @@
                 </div>
 
                 <div class="setup-field-group">
-                    <label for="total_questions" class="form-label">Total Questions <span class="required-star">*</span></label>
-                    <select name="total_questions" id="total_questions" class="form-input setup-select" onchange="handleQuestionCountChange(this.value)" required>
-                        <option value="5" {% if form_data.get('total_questions') == '5' %}selected{% endif %}>5 Questions (Quick)</option>
-                        <option value="8" {% if form_data.get('total_questions', '8') == '8' %}selected{% endif %}>8 Questions (Standard - Default)</option>
-                        <option value="10" {% if form_data.get('total_questions') == '10' %}selected{% endif %}>10 Questions (Comprehensive)</option>
-                        <option value="12" {% if form_data.get('total_questions') == '12' %}selected{% endif %}>12 Questions (In-Depth)</option>
-                        <option value="custom" {% if form_data.get('total_questions') == 'custom' %}selected{% endif %}>Custom…</option>
+                    <label for="total_questions" class="form-label">Total Questions <span
+                            class="required-star">*</span></label>
+                    <select name="total_questions" id="total_questions" class="form-input setup-select"
+                        onchange="handleQuestionCountChange(this.value)" required>
+                        <option value="5" {% if form_data.get('total_questions')=='5' %}selected{% endif %}>5 Questions
+                            (Quick)</option>
+                        <option value="8" {% if form_data.get('total_questions', '8' )=='8' %}selected{% endif %}>8
+                            Questions (Standard - Default)</option>
+                        <option value="10" {% if form_data.get('total_questions')=='10' %}selected{% endif %}>10
+                            Questions (Comprehensive)</option>
+                        <option value="12" {% if form_data.get('total_questions')=='12' %}selected{% endif %}>12
+                            Questions (In-Depth)</option>
+                        <option value="custom" {% if form_data.get('total_questions')=='custom' %}selected{% endif %}>
+                            Custom…</option>
                     </select>
                 </div>
 
                 <!-- Custom Question Count Input (Shown when 'Custom' is selected) -->
-                <div class="setup-field-group custom-questions-wrapper" id="custom-questions-group" style="{% if form_data.get('total_questions') != 'custom' %}display: none;{% endif %}">
-                    <label for="custom_questions" class="form-label">Please specify number of questions (3 - 20) <span class="required-star">*</span></label>
-                    <input 
-                        type="number" 
-                        name="custom_questions" 
-                        id="custom_questions" 
-                        class="form-input setup-input" 
-                        placeholder="e.g. 6" 
-                        min="3" 
-                        max="20"
-                        value="{{ form_data.get('custom_questions', '') }}" 
-                    >
+                <div class="setup-field-group custom-questions-wrapper" id="custom-questions-group"
+                    style="{% if form_data.get('total_questions') != 'custom' %}display: none;{% endif %}">
+                    <label for="custom_questions" class="form-label">Please specify number of questions (3 - 20) <span
+                            class="required-star">*</span></label>
+                    <input type="number" name="custom_questions" id="custom_questions" class="form-input setup-input"
+                        placeholder="e.g. 6" min="3" max="20" value="{{ form_data.get('custom_questions', '') }}">
                     <span class="form-hint">Enter between 3 and 20 questions.</span>
                 </div>
             </div>
@@ -230,7 +202,8 @@
                 <span class="setup-info-icon">💡</span>
                 <div class="setup-info-content">
                     <strong>Authentic Faculty Experience:</strong>
-                    The selected faculty interviewer will evaluate your answers with photo-realistic micro-expressions and tailored feedback matching department standards.
+                    The selected faculty interviewer will evaluate your answers with photo-realistic micro-expressions
+                    and tailored feedback matching department standards.
                 </div>
             </div>
 
@@ -251,70 +224,65 @@
 
 {% block extra_scripts %}
 <script>
-function selectFaculty(facultyKey) {
-    const cardDirector = document.getElementById('card-faculty-director');
-    const cardHod = document.getElementById('card-faculty-hod');
-
-    if (facultyKey === 'director') {
-        if (cardDirector) cardDirector.classList.add('selected');
-        if (cardHod) cardHod.classList.remove('selected');
-    } else if (facultyKey === 'hod') {
-        if (cardHod) cardHod.classList.add('selected');
-        if (cardDirector) cardDirector.classList.remove('selected');
+    function selectFaculty(facultyKey) {
+        document.querySelectorAll('.faculty-card').forEach(card => {
+            card.classList.remove('selected');
+        });
+        const selected = document.getElementById('card-faculty-' + facultyKey);
+        if (selected) selected.classList.add('selected');
     }
-}
 
-function selectInterviewType(type) {
-    const cardTech = document.getElementById('card-type-technical');
-    const cardGen = document.getElementById('card-type-general');
-    const cardMixed = document.getElementById('card-type-mixed');
+    function selectInterviewType(type) {
+        const cardTech = document.getElementById('card-type-technical');
+        const cardGen = document.getElementById('card-type-general');
+        const cardMixed = document.getElementById('card-type-mixed');
 
-    if (cardTech) cardTech.classList.toggle('selected', type === 'technical');
-    if (cardGen) cardGen.classList.toggle('selected', type === 'general');
-    if (cardMixed) cardMixed.classList.toggle('selected', type === 'mixed');
-}
-
-function handleRoleChange(value) {
-    const customGroup = document.getElementById('custom-role-group');
-    const customInput = document.getElementById('custom_role');
-    
-    if (value === 'Other') {
-        customGroup.style.display = 'flex';
-        customInput.setAttribute('required', 'required');
-        customInput.focus();
-    } else {
-        customGroup.style.display = 'none';
-        customInput.removeAttribute('required');
+        if (cardTech) cardTech.classList.toggle('selected', type === 'technical');
+        if (cardGen) cardGen.classList.toggle('selected', type === 'general');
+        if (cardMixed) cardMixed.classList.toggle('selected', type === 'mixed');
     }
-}
 
-function handleQuestionCountChange(value) {
-    const customQGroup = document.getElementById('custom-questions-group');
-    const customQInput = document.getElementById('custom_questions');
+    function handleRoleChange(value) {
+        const customGroup = document.getElementById('custom-role-group');
+        const customInput = document.getElementById('custom_role');
 
-    if (value === 'custom') {
-        customQGroup.style.display = 'flex';
-        customQInput.setAttribute('required', 'required');
-        customQInput.focus();
-    } else {
-        customQGroup.style.display = 'none';
-        customQInput.removeAttribute('required');
+        if (value === 'Other') {
+            customGroup.style.display = 'flex';
+            customInput.setAttribute('required', 'required');
+            customInput.focus();
+        } else {
+            customGroup.style.display = 'none';
+            customInput.removeAttribute('required');
+        }
     }
-}
 
-document.addEventListener('DOMContentLoaded', () => {
-    const roleSelect = document.getElementById('job_role');
-    if (roleSelect) {
-        handleRoleChange(roleSelect.value);
+    function handleQuestionCountChange(value) {
+        const customQGroup = document.getElementById('custom-questions-group');
+        const customQInput = document.getElementById('custom_questions');
+
+        if (value === 'custom') {
+            customQGroup.style.display = 'flex';
+            customQInput.setAttribute('required', 'required');
+            customQInput.focus();
+        } else {
+            customQGroup.style.display = 'none';
+            customQInput.removeAttribute('required');
+        }
     }
-    const qSelect = document.getElementById('total_questions');
-    if (qSelect) {
-        handleQuestionCountChange(qSelect.value);
-    }
-    const checkedRadio = document.querySelector('input[name="faculty_avatar"]:checked');
-    if (checkedRadio) {
-        selectFaculty(checkedRadio.value);
-    }
-});
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const roleSelect = document.getElementById('job_role');
+        if (roleSelect) {
+            handleRoleChange(roleSelect.value);
+        }
+        const qSelect = document.getElementById('total_questions');
+        if (qSelect) {
+            handleQuestionCountChange(qSelect.value);
+        }
+        const checkedRadio = document.querySelector('input[name="faculty_avatar"]:checked');
+        if (checkedRadio) {
+            selectFaculty(checkedRadio.value);
+        }
+    });
 </script>
 {% endblock %}

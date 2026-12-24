@@ -24,6 +24,12 @@ from services.practice_engine import get_practice_question
 from services.analysis_service import generate_interview_analysis
 from utils.decorators import login_required
 from utils.helpers import safe_format_date, safe_format_datetime
+from utils.faculty_config import (
+    get_all_faculty,
+    get_faculty_by_id,
+    get_faculty_ids,
+    get_college_name,
+)
 
 student_bp = Blueprint('student', __name__, url_prefix='/student')
 
@@ -429,16 +435,14 @@ def interview_setup():
 
         errors = []
 
-        # ── Validate avatar mode & faculty persona ───────────────────────
+        # ── Validate avatar mode & faculty persona (config-driven) ───────
         if avatar_mode == 'faculty':
-            if faculty_avatar == 'director':
-                name = 'Dr. Vaishali Patil'
-                gender = 'female'
-            elif faculty_avatar == 'hod':
-                name = 'Dr. Manoj Behere'
-                gender = 'male'
+            faculty_entry = get_faculty_by_id(faculty_avatar)
+            if faculty_entry:
+                name = faculty_entry["name"]
+                gender = faculty_entry["gender"]
             else:
-                errors.append("Please select a valid college faculty member (Director or HOD).")
+                errors.append("Please select a valid college faculty member.")
                 avatar_mode = 'general'
                 faculty_avatar = None
         else:
@@ -534,8 +538,7 @@ def interview_setup():
 def interview_setup_faculty():
     """
     Dedicated IMRD College Faculty Interview Setup page.
-    GET:  Render the college faculty setup form with college background banner and faculty cards.
-    POST: Validate faculty selection and parameters, persist session, redirect to room.
+    Faculty metadata is loaded from config/faculty.json.
     """
     user_id = session.get('student_id') or session.get('user_id')
     user = User.get_by_id(user_id)
@@ -543,6 +546,9 @@ def interview_setup_faculty():
     if not user:
         flash("User session invalid. Please log in again.", "error")
         return redirect(url_for('auth.logout'))
+
+    faculty_list = get_all_faculty()
+    college_name = get_college_name()
 
     if request.method == 'POST':
         faculty_avatar = request.form.get('faculty_avatar', '').strip()
@@ -554,15 +560,13 @@ def interview_setup_faculty():
 
         errors = []
 
-        # ── Auto-assign faculty persona details ──────────────────────────
-        if faculty_avatar == 'director':
-            name = 'Dr. Vaishali Patil'
-            gender = 'female'
-        elif faculty_avatar == 'hod':
-            name = 'Dr. Manoj Behere'
-            gender = 'male'
+        # ── Resolve faculty persona from config ──────────────────────────
+        faculty_entry = get_faculty_by_id(faculty_avatar)
+        if faculty_entry:
+            name = faculty_entry["name"]
+            gender = faculty_entry["gender"]
         else:
-            errors.append("Please select a faculty interviewer (Director or HOD).")
+            errors.append("Please select a faculty interviewer.")
             name = ''
             gender = ''
 
@@ -610,6 +614,8 @@ def interview_setup_faculty():
                 'student/interview_setup_faculty.html',
                 user=user,
                 job_roles=JOB_ROLES,
+                faculty_list=faculty_list,
+                college_name=college_name,
                 form_data=request.form
             ), 422
 
@@ -636,6 +642,8 @@ def interview_setup_faculty():
         'student/interview_setup_faculty.html',
         user=user,
         job_roles=JOB_ROLES,
+        faculty_list=faculty_list,
+        college_name=college_name,
         form_data={}
     )
 
@@ -675,11 +683,17 @@ def interview_room(session_id: int):
     # Retrieve existing message turns for this session
     messages = InterviewMessage.get_by_session(session_id)
 
+    # Faculty metadata (if faculty session) — resolved from config
+    faculty_entry = None
+    if interview_session.avatar_mode == 'faculty':
+        faculty_entry = get_faculty_by_id(interview_session.faculty_avatar)
+
     return render_template(
         'student/interview_room.html',
         user=user,
         interview_session=interview_session,
-        messages=messages
+        messages=messages,
+        faculty_entry=faculty_entry
     )
 
 
@@ -817,6 +831,11 @@ def interview_results(session_id: int):
 
         has_progress_history = len(progress_chart_data) >= 2
 
+    # Faculty metadata (if faculty session) — resolved from config
+    faculty_entry = None
+    if interview_session.avatar_mode == 'faculty':
+        faculty_entry = get_faculty_by_id(interview_session.faculty_avatar)
+
     return render_template(
         'student/interview_results.html',
         user=user,
@@ -825,7 +844,8 @@ def interview_results(session_id: int):
         question_feedback=question_feedback,
         current_chart_data=current_chart_data,
         progress_chart_data=progress_chart_data,
-        has_progress_history=has_progress_history
+        has_progress_history=has_progress_history,
+        faculty_entry=faculty_entry
     )
 
 
@@ -848,7 +868,6 @@ def get_weak_topics():
     }), 200
 
 
-
 # ---------------------------------------------------------
 # AI Conversation Engine API Endpoints (Module 9)
 # ---------------------------------------------------------
@@ -860,18 +879,6 @@ def interview_chat(session_id: int):
     Backend Chat API endpoint for processing candidate answers and generating
     the next AI interviewer question turn (Module 9).
     Accepts JSON body: {"answer": "candidate answer text"}
-    Returns JSON: {
-        "success": bool,
-        "ai_message": str,
-        "sender": "ai",
-        "session_id": int,
-        "status": "in_progress",
-        "message_count": int,
-        "current_question_number": int,
-        "total_questions": int,
-        "is_wrap_up": bool,
-        "error": str | None
-    }
     """
     user_id = session.get('student_id') or session.get('user_id')
     user = User.get_by_id(user_id)
@@ -905,7 +912,6 @@ def interview_chat(session_id: int):
 def get_interview_messages(session_id: int):
     """
     Retrieve full multi-turn conversation history for an interview session.
-    Returns JSON: {"success": True, "session_id": int, "messages": [...]}
     """
     user_id = session.get('student_id') or session.get('user_id')
     user = User.get_by_id(user_id)
@@ -944,7 +950,6 @@ def interview_history():
     Displays two separated tabs:
       - Full Interviews: standard 4-stage AI mock sessions.
       - Practice Sessions: quick single-topic practice drills.
-    Each tab has its own statistics and weak-topic aggregation.
     """
     user_id = session.get('student_id') or session.get('user_id')
     user = User.get_by_id(user_id)
@@ -1156,8 +1161,6 @@ def practice_chat(session_id: int):
     """
     Practice Chat API endpoint.
     Dispatches to the practice conversation engine instead of the full-interview engine.
-    Accepts JSON: {"answer": "candidate answer text"}
-    Returns the same JSON shape as /interviews/<id>/chat for frontend compatibility.
     """
     user_id = session.get('student_id') or session.get('user_id')
     user = User.get_by_id(user_id)
@@ -1201,8 +1204,7 @@ def end_practice(session_id: int):
     """
     End an active practice session.
     Runs AI analysis on the practice transcript, saves the report,
-    marks the session completed, and redirects to the interview results page
-    (which is generic and renders correctly for both session types).
+    marks the session completed, and redirects to the interview results page.
     """
     user_id = session.get('student_id') or session.get('user_id')
     user = User.get_by_id(user_id)

@@ -3,19 +3,14 @@
 {% block title %}Interview Room — {{ interview_session.interviewer_name }} | PrepVance AI{% endblock %}
 
 {% block content %}
-<div class="interview-room-wrapper pro-room-wrapper"
-     data-session-id="{{ interview_session.id }}"
-     data-session-status="{{ interview_session.status }}"
-     data-interviewer-name="{{ interview_session.interviewer_name }}"
-     data-interviewer-gender="{{ interview_session.interviewer_gender }}"
-     data-student-name="{{ user.name }}"
-     data-job-role="{{ interview_session.job_role }}"
-     data-interview-type="{{ interview_session.interview_type }}"
-     data-total-questions="{{ interview_session.total_questions }}">
+<div class="interview-room-wrapper pro-room-wrapper" data-session-id="{{ interview_session.id }}"
+    data-session-status="{{ interview_session.status }}"
+    data-interviewer-name="{{ interview_session.interviewer_name }}"
+    data-interviewer-gender="{{ interview_session.interviewer_gender }}" data-student-name="{{ user.name }}"
+    data-job-role="{{ interview_session.job_role }}" data-interview-type="{{ interview_session.interview_type }}"
+    data-total-questions="{{ interview_session.total_questions }}">
 
-    <!-- =========================================================
-         #4 — 3-2-1 Countdown Overlay (shown only on new sessions)
-         ========================================================= -->
+    <!-- #4 — 3-2-1 Countdown Overlay -->
     <div id="countdown-overlay" class="hidden" style="display: none;" aria-live="polite" role="status">
         <span class="countdown-icon">🎙</span>
         <p class="countdown-label">Get Ready</p>
@@ -24,10 +19,9 @@
         <div class="countdown-role-pill" id="countdown-role-pill">{{ interview_session.job_role }}</div>
     </div>
 
-    <!-- =========================================================
-         AI Analysis Loading Overlay (shown ONLY when ending interview)
-         ========================================================= -->
-    <div id="analysis-loading-overlay" class="analysis-loading-overlay hidden" style="display: none;" aria-live="polite" role="status">
+    <!-- AI Analysis Loading Overlay -->
+    <div id="analysis-loading-overlay" class="analysis-loading-overlay hidden" style="display: none;" aria-live="polite"
+        role="status">
         <div class="analysis-loading-card">
             <div class="analysis-spinner-wrap">
                 <div class="analysis-spinner-ring"></div>
@@ -35,7 +29,8 @@
             </div>
             <h2 class="analysis-loading-title">Analyzing Your Interview Performance</h2>
             <p class="analysis-loading-subtitle">
-                Our AI coach is reviewing your complete conversation, evaluating technical accuracy, communication clarity, and preparing your personalized feedback report...
+                Our AI coach is reviewing your complete conversation, evaluating technical accuracy, communication
+                clarity, and preparing your personalized feedback report...
             </p>
             <div class="analysis-loading-progress">
                 <div class="analysis-loading-bar"></div>
@@ -44,22 +39,22 @@
         </div>
     </div>
 
-    <!-- =========================================================
-         STICKY TOP HEADER BAR (Always accessible)
-         ========================================================= -->
+    <!-- STICKY TOP HEADER BAR -->
     <header class="interview-top-bar" id="interview-top-bar">
         <div class="top-bar-left">
             <div class="room-title-group">
                 <h1 class="room-main-title">Interview Room</h1>
                 <span class="room-role-pill">{{ interview_session.job_role }}</span>
-                <span class="room-type-pill" style="font-size: 0.78rem; padding: 0.2rem 0.6rem; border-radius: 9999px; background: rgba(99, 102, 241, 0.15); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.3); font-weight: 600; text-transform: capitalize;">
+                <span class="room-type-pill"
+                    style="font-size: 0.78rem; padding: 0.2rem 0.6rem; border-radius: 9999px; background: rgba(99, 102, 241, 0.15); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.3); font-weight: 600; text-transform: capitalize;">
                     {{ interview_session.interview_type }} Mode
                 </span>
             </div>
         </div>
 
         <div class="top-bar-center">
-            <div class="top-question-badge" id="top-question-badge" title="Interview Question Progress" style="display: flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.85rem; border-radius: 9999px; background: rgba(30, 41, 59, 0.8); border: 1px solid rgba(148, 163, 184, 0.2); font-size: 0.85rem; color: #f8fafc;">
+            <div class="top-question-badge" id="top-question-badge" title="Interview Question Progress"
+                style="display: flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.85rem; border-radius: 9999px; background: rgba(30, 41, 59, 0.8); border: 1px solid rgba(148, 163, 184, 0.2); font-size: 0.85rem; color: #f8fafc;">
                 <span class="q-icon">🎯</span>
                 <span id="question-progress-label"><span>Introduction</span></span>
             </div>
@@ -70,103 +65,75 @@
         </div>
 
         <div class="top-bar-right">
-            <!-- 1. Speaker Voice Toggle -->
-            <button type="button"
-                    id="btn-tts-toggle"
-                    class="top-ctrl-btn"
-                    aria-label="Mute AI voice"
-                    title="Mute / Unmute AI voice">
+            <button type="button" id="btn-tts-toggle" class="top-ctrl-btn" aria-label="Mute AI voice"
+                title="Mute / Unmute AI voice">
                 <span class="ctrl-icon">🔊</span>
                 <span class="ctrl-label">Speaker On</span>
             </button>
 
-            <!-- 2. Fullscreen Toggle -->
-            <button type="button"
-                    id="btn-fullscreen"
-                    class="top-ctrl-btn"
-                    aria-label="Enter fullscreen"
-                    title="Toggle fullscreen">
+            <button type="button" id="btn-fullscreen" class="top-ctrl-btn" aria-label="Enter fullscreen"
+                title="Toggle fullscreen">
                 <span class="ctrl-icon">⛶</span>
                 <span class="ctrl-label">Fullscreen</span>
             </button>
 
-            <!-- 3. Red End Interview Button -->
             {% if interview_session.status != 'completed' %}
-                <form action="{{ url_for('student.end_interview', session_id=interview_session.id) }}"
-                      method="POST"
-                      id="end-interview-form"
-                      class="end-interview-form"
-                      onsubmit="return confirmEndInterview(event);">
-                    <button type="submit"
-                            id="btn-end-interview"
-                            class="btn-top-end"
-                            aria-label="End interview session"
-                            title="Finalize interview">
-                        <span>⏹</span> End Interview
-                    </button>
-                </form>
+            <form action="{{ url_for('student.end_interview', session_id=interview_session.id) }}" method="POST"
+                id="end-interview-form" class="end-interview-form" onsubmit="return confirmEndInterview(event);">
+                <button type="submit" id="btn-end-interview" class="btn-top-end" aria-label="End interview session"
+                    title="Finalize interview">
+                    <span>⏹</span> End Interview
+                </button>
+            </form>
             {% else %}
-                <a href="{{ url_for('student.dashboard') }}"
-                   class="btn-top-return"
-                   title="Return to Dashboard">
-                    <span>🏠</span> Dashboard
-                </a>
+            <a href="{{ url_for('student.dashboard') }}" class="btn-top-return" title="Return to Dashboard">
+                <span>🏠</span> Dashboard
+            </a>
             {% endif %}
         </div>
     </header>
 
-    <!-- =========================================================
-         DUAL RECTANGULAR VIDEO CALL STAGE (Side by Side)
-         ========================================================= -->
+    <!-- DUAL RECTANGULAR VIDEO CALL STAGE -->
     <section class="video-stage-grid">
-        
+
         <!-- LEFT TILE: AI Interviewer Active Video Feed -->
         <div class="video-card-tile interviewer-video-tile" id="interviewer-tile">
-            
-            <!-- Top-Left Speaking Status Badge -->
             <div class="tile-status-badge speaking-badge" id="ai-speaking-badge">
                 <span class="status-pulse-dot"></span>
                 <span id="ai-speaking-text">IDLE</span>
             </div>
 
-            <!-- Full Rectangular Video Feed Frame -->
             <div class="avatar-speaking-ring" id="avatar-speaking-ring">
                 <div class="interviewer-avatar avatar-photo-frame avatar-{{ interview_session.avatar_mode == 'faculty' and interview_session.faculty_avatar or (interview_session.interviewer_gender == 'female' and 'female' or 'male') }}"
-                     data-avatar="{{ interview_session.avatar_mode == 'faculty' and interview_session.faculty_avatar or interview_session.interviewer_gender }}"
-                     id="sidebar-avatar">
-                    
-                    <!-- Portrait Base Layer -->
-                    {% if interview_session.avatar_mode == 'faculty' and interview_session.faculty_avatar == 'director' %}
-                    <img id="avatar-portrait-img"
-                         class="avatar-portrait-img"
-                         src="{{ url_for('static', filename='js/avatar/img/director.jpg') }}"
-                         alt="{{ interview_session.interviewer_name }} Portrait"
-                         loading="eager" />
+                    data-avatar="{{ interview_session.avatar_mode == 'faculty' and interview_session.faculty_avatar or interview_session.interviewer_gender }}"
+                    id="sidebar-avatar">
+
+                    <!-- Portrait Base Layer — config-driven for faculty -->
+                    {% if interview_session.avatar_mode == 'faculty' and faculty_entry %}
+                    <img id="avatar-portrait-img" class="avatar-portrait-img"
+                        src="{{ url_for('static', filename=faculty_entry.photo) }}"
+                        alt="{{ interview_session.interviewer_name }} Portrait" loading="eager" />
+                    {% elif interview_session.avatar_mode == 'faculty' and interview_session.faculty_avatar ==
+                    'director' %}
+                    <img id="avatar-portrait-img" class="avatar-portrait-img"
+                        src="{{ url_for('static', filename='js/avatar/img/director.jpg') }}"
+                        alt="{{ interview_session.interviewer_name }} Portrait" loading="eager" />
                     {% elif interview_session.avatar_mode == 'faculty' and interview_session.faculty_avatar == 'hod' %}
-                    <img id="avatar-portrait-img"
-                         class="avatar-portrait-img"
-                         src="{{ url_for('static', filename='js/avatar/img/hod.jpg') }}"
-                         alt="{{ interview_session.interviewer_name }} Portrait"
-                         loading="eager" />
+                    <img id="avatar-portrait-img" class="avatar-portrait-img"
+                        src="{{ url_for('static', filename='js/avatar/img/hod.jpg') }}"
+                        alt="{{ interview_session.interviewer_name }} Portrait" loading="eager" />
                     {% else %}
-                    <img id="avatar-portrait-img"
-                         class="avatar-portrait-img"
-                         src="{{ url_for('static', filename='js/avatar/img/interviewer_' ~ interview_session.interviewer_gender ~ '.jpg') }}"
-                         alt="{{ interview_session.interviewer_name }} Portrait"
-                         loading="eager" />
+                    <img id="avatar-portrait-img" class="avatar-portrait-img"
+                        src="{{ url_for('static', filename='js/avatar/img/interviewer_' ~ interview_session.interviewer_gender ~ '.jpg') }}"
+                        alt="{{ interview_session.interviewer_name }} Portrait" loading="eager" />
                     {% endif %}
 
                     <!-- Transparent Micro-Overlays Layer -->
                     <div class="avatar-overlays-layer" aria-hidden="true">
-                        <!-- Delicate Eyelids -->
                         <div id="overlay-eye-left" class="avatar-overlay-eye overlay-eye-left"></div>
                         <div id="overlay-eye-right" class="avatar-overlay-eye overlay-eye-right"></div>
-
-                        <!-- Subtle Eyebrows -->
                         <div id="overlay-brow-left" class="avatar-overlay-brow overlay-brow-left"></div>
                         <div id="overlay-brow-right" class="avatar-overlay-brow overlay-brow-right"></div>
-
-                        <!-- Subtle Morphing Mouth Viseme -->
                         <svg id="overlay-mouth-svg" class="avatar-overlay-mouth" viewBox="0 0 100 60">
                             <path id="avatar-mouth" class="mouth-viseme-path" d="M 20 30 Q 50 32 80 30" />
                         </svg>
@@ -175,13 +142,11 @@
                 </div>
             </div>
 
-            <!-- Thinking Filler Cue (shown during Gemini generation) -->
             <div class="thinking-filler-cue" id="thinking-filler" aria-live="polite">
                 <span class="filler-avatar" id="filler-avatar-emoji">🤔</span>
                 <span id="filler-text"></span>
             </div>
 
-            <!-- 5-bar Audio Waveform Equalizer along bottom of tile -->
             <div class="avatar-wave-bars" id="avatar-wave-bars" aria-hidden="true">
                 <div class="wave-bar"></div>
                 <div class="wave-bar"></div>
@@ -190,39 +155,35 @@
                 <div class="wave-bar"></div>
             </div>
 
-            <!-- Bottom-Right Name Badge -->
             <div class="tile-name-badge">
                 <span class="badge-icon">🎙️</span>
                 <span class="badge-text">
                     {{ interview_session.interviewer_name }}
                     {% if interview_session.avatar_mode == 'faculty' %}
-                        ({% if interview_session.faculty_avatar == 'director' %}Director, IMRD{% else %}HOD, MCA &amp; IMCA{% endif %})
+                    ({% if faculty_entry %}{{ faculty_entry.short_title }}{% elif interview_session.faculty_avatar ==
+                    'director' %}Director, IMRD{% else %}HOD, MCA &amp; IMCA{% endif %})
                     {% else %}
-                        (Interviewer)
+                    (Interviewer)
                     {% endif %}
                 </span>
             </div>
 
-            <!-- Subtitle Caption Bar directly below video tile -->
             <div class="tile-subtitle-bar" id="ai-subtitle-bar" aria-live="polite">
                 <span class="subtitle-label">Interviewer:</span>
                 <span class="subtitle-text" id="ai-subtitle-text">Ready to begin your interview.</span>
             </div>
-
         </div>
 
         <!-- RIGHT TILE: Student Candidate Live Camera Feed -->
         <div class="video-card-tile candidate-video-tile" id="candidate-tile">
-            
-            <!-- Top-Left Camera Live Badge -->
             <div class="tile-status-badge live-cam-badge" id="candidate-cam-badge">
                 <span class="cam-dot"></span>
                 <span>Live Video</span>
             </div>
 
-            <!-- Camera Video Feed Container -->
             <div class="camera-stream-wrap">
-                <video id="camera-preview" autoplay muted playsinline class="candidate-video-stream" aria-label="Candidate camera self view"></video>
+                <video id="camera-preview" autoplay muted playsinline class="candidate-video-stream"
+                    aria-label="Candidate camera self view"></video>
                 <div class="camera-off-placeholder" id="camera-off-placeholder" style="display: none;">
                     <div class="candidate-initials-circle">
                         {{ user.name[:2]|upper }}
@@ -231,29 +192,21 @@
                 </div>
             </div>
 
-            <!-- Bottom-Right Name Badge -->
             <div class="tile-name-badge">
                 <span class="badge-icon">🎓</span>
                 <span class="badge-text">{{ user.name }} (You)</span>
             </div>
 
-            <!-- Student Action & Connection Bar below camera tile -->
             <div class="tile-controls-bar">
                 <div class="controls-left">
-                    <button type="button"
-                            id="btn-mic"
-                            class="tile-btn-action"
-                            aria-label="Speak answer microphone toggle"
-                            title="Click to speak your answer">
+                    <button type="button" id="btn-mic" class="tile-btn-action"
+                        aria-label="Speak answer microphone toggle" title="Click to speak your answer">
                         <span class="tile-btn-icon">🎤</span>
                         <span class="tile-btn-text">Mic On</span>
                     </button>
 
-                    <button type="button"
-                            id="btn-cam-toggle"
-                            class="tile-btn-action"
-                            aria-label="Toggle camera"
-                            title="Turn camera on/off">
+                    <button type="button" id="btn-cam-toggle" class="tile-btn-action" aria-label="Toggle camera"
+                        title="Turn camera on/off">
                         <span class="tile-btn-icon">📹</span>
                         <span class="tile-btn-text">Camera On</span>
                     </button>
@@ -266,14 +219,11 @@
                     </div>
                 </div>
             </div>
-
         </div>
 
     </section>
 
-    <!-- =========================================================
-         4-COLUMN BOTTOM PANELS ROW
-         ========================================================= -->
+    <!-- 4-COLUMN BOTTOM PANELS ROW -->
     <div class="panels-grid-row">
 
         <!-- COLUMN 1: Interview Progress Checklist -->
@@ -284,7 +234,6 @@
             </div>
 
             <div class="panel-card-body">
-                <!-- Overall Progress Bar -->
                 <div class="checklist-progress-wrap">
                     <div class="progress-bar-track">
                         <div class="progress-bar-fill" id="checklist-progress-fill" style="width: 25%;"></div>
@@ -295,7 +244,6 @@
                     </div>
                 </div>
 
-                <!-- Vertical 5-Stage Checklist -->
                 <ul class="vertical-stage-checklist" id="vertical-stage-checklist">
                     <li class="stage-item active" data-stage="1" id="stage-check-1">
                         <div class="stage-status-icon">✓</div>
@@ -334,7 +282,6 @@
                     </li>
                 </ul>
 
-                <!-- Hidden element for JS compatibility -->
                 <div id="stage-progress-row" style="display:none;">
                     <div id="stage-dots">
                         <div class="stage-dot" data-stage="1"></div>
@@ -357,23 +304,33 @@
             <div class="panel-card-body">
                 <div class="interviewer-profile-box">
                     <div class="profile-avatar-thumb">
-                        {% if interview_session.avatar_mode == 'faculty' and interview_session.faculty_avatar == 'director' %}
-                            <img src="{{ url_for('static', filename='js/avatar/img/director.jpg') }}" alt="Director" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;" />
-                        {% elif interview_session.avatar_mode == 'faculty' and interview_session.faculty_avatar == 'hod' %}
-                            <img src="{{ url_for('static', filename='js/avatar/img/hod.jpg') }}" alt="HOD" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;" />
+                        {% if interview_session.avatar_mode == 'faculty' and faculty_entry %}
+                        <img src="{{ url_for('static', filename=faculty_entry.photo) }}"
+                            alt="{{ interview_session.interviewer_name }}"
+                            style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;" />
+                        {% elif interview_session.avatar_mode == 'faculty' and interview_session.faculty_avatar ==
+                        'director' %}
+                        <img src="{{ url_for('static', filename='js/avatar/img/director.jpg') }}" alt="Director"
+                            style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;" />
+                        {% elif interview_session.avatar_mode == 'faculty' and interview_session.faculty_avatar == 'hod'
+                        %}
+                        <img src="{{ url_for('static', filename='js/avatar/img/hod.jpg') }}" alt="HOD"
+                            style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;" />
                         {% elif interview_session.interviewer_gender == 'female' %}
-                            👩‍💼
+                        👩‍💼
                         {% else %}
-                            👨‍💼
+                        👨‍💼
                         {% endif %}
                     </div>
                     <div class="profile-info-wrap">
                         <h4 class="profile-name">{{ interview_session.interviewer_name }}</h4>
                         <span class="profile-role-tag">
                             {% if interview_session.avatar_mode == 'faculty' %}
-                                {% if interview_session.faculty_avatar == 'director' %}Director, IMRD{% else %}HOD, MCA &amp; IMCA{% endif %}
+                            {% if faculty_entry %}{{ faculty_entry.short_title }}{% elif
+                            interview_session.faculty_avatar == 'director' %}Director, IMRD{% else %}HOD, MCA &amp;
+                            IMCA{% endif %}
                             {% else %}
-                                {{ interview_session.job_role }} Lead
+                            {{ interview_session.job_role }} Lead
                             {% endif %}
                         </span>
                     </div>
@@ -382,14 +339,20 @@
                 <div class="persona-traits-box">
                     <span class="traits-label">Interviewer Persona:</span>
                     <p class="traits-text">
-                        {% if interview_session.avatar_mode == 'faculty' and interview_session.faculty_avatar == 'director' %}
-                            Director, IMRD — Academic leadership, institutional vision, strategic thinking, and leadership readiness.
-                        {% elif interview_session.avatar_mode == 'faculty' and interview_session.faculty_avatar == 'hod' %}
-                            HOD, MCA &amp; IMCA — Technical rigor, computer applications foundation, problem-solving, and practical development mastery.
+                        {% if interview_session.avatar_mode == 'faculty' and faculty_entry %}
+                        {{ faculty_entry.persona }}
+                        {% elif interview_session.avatar_mode == 'faculty' and interview_session.faculty_avatar ==
+                        'director' %}
+                        Director, IMRD — Academic leadership, institutional vision, strategic thinking, and leadership
+                        readiness.
+                        {% elif interview_session.avatar_mode == 'faculty' and interview_session.faculty_avatar == 'hod'
+                        %}
+                        HOD, MCA &amp; IMCA — Technical rigor, computer applications foundation, problem-solving, and
+                        practical development mastery.
                         {% elif interview_session.interviewer_gender == 'female' %}
-                            Perceptive, insightful, and focused on systematic reasoning and practical clarity.
+                        Perceptive, insightful, and focused on systematic reasoning and practical clarity.
                         {% else %}
-                            Analytical, structured, and focused on technical precision and problem-solving depth.
+                        Analytical, structured, and focused on technical precision and problem-solving depth.
                         {% endif %}
                     </p>
                 </div>
@@ -414,7 +377,8 @@
         <!-- COLUMN 3: Conversation / Transcript Tabbed Panel -->
         <div class="panel-card panel-conversation" id="panel-conversation">
             <div class="panel-tab-header">
-                <button type="button" class="tab-btn active" id="tab-btn-conversation" onclick="switchPanelTab('conversation')">
+                <button type="button" class="tab-btn active" id="tab-btn-conversation"
+                    onclick="switchPanelTab('conversation')">
                     💬 Conversation
                 </button>
                 <button type="button" class="tab-btn" id="tab-btn-transcript" onclick="switchPanelTab('transcript')">
@@ -423,46 +387,47 @@
             </div>
 
             <div class="panel-tab-body">
-                
+
                 <!-- TAB 1: Live Interactive Conversation Stream -->
                 <div class="tab-pane active" id="tab-pane-conversation">
-                    
-                    <!-- Fixed-Height Scrollable Messages Container -->
+
                     <div class="chat-messages-container fixed-scroll" id="chat-messages" role="log" aria-live="polite">
 
                         {% if messages %}
-                            {% for msg in messages %}
-                                {% if msg.sender == 'ai' %}
-                                    <div class="message-turn message-ai" id="msg-{{ msg.id }}">
-                                        <div class="message-avatar-wrap {% if interview_session.interviewer_gender == 'female' %}avatar-female{% else %}avatar-male{% endif %}">
-                                            {% if interview_session.interviewer_gender == 'female' %}👩‍💼{% else %}👨‍💼{% endif %}
-                                        </div>
-                                        <div class="message-body">
-                                            <div class="message-sender-name">{{ interview_session.interviewer_name }}</div>
-                                            <div class="message-bubble bubble-ai">
-                                                <p class="bubble-text">{{ msg.message_text }}</p>
-                                            </div>
-                                            <div class="message-timestamp">{{ msg.created_at or '' }}</div>
-                                        </div>
-                                    </div>
-                                {% else %}
-                                    <div class="message-turn message-student" id="msg-{{ msg.id }}">
-                                        <div class="message-body">
-                                            <div class="message-sender-name">{{ user.name }}</div>
-                                            <div class="message-bubble bubble-student">
-                                                <p class="bubble-text">{{ msg.message_text }}</p>
-                                            </div>
-                                            <div class="message-timestamp">{{ msg.created_at or '' }}</div>
-                                        </div>
-                                        <div class="message-avatar-wrap avatar-student">🎓</div>
-                                    </div>
-                                {% endif %}
-                            {% endfor %}
+                        {% for msg in messages %}
+                        {% if msg.sender == 'ai' %}
+                        <div class="message-turn message-ai" id="msg-{{ msg.id }}">
+                            <div
+                                class="message-avatar-wrap {% if interview_session.interviewer_gender == 'female' %}avatar-female{% else %}avatar-male{% endif %}">
+                                {% if interview_session.interviewer_gender == 'female' %}👩‍💼{% else %}👨‍💼{% endif %}
+                            </div>
+                            <div class="message-body">
+                                <div class="message-sender-name">{{ interview_session.interviewer_name }}</div>
+                                <div class="message-bubble bubble-ai">
+                                    <p class="bubble-text">{{ msg.message_text }}</p>
+                                </div>
+                                <div class="message-timestamp">{{ msg.created_at or '' }}</div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="message-turn message-student" id="msg-{{ msg.id }}">
+                            <div class="message-body">
+                                <div class="message-sender-name">{{ user.name }}</div>
+                                <div class="message-bubble bubble-student">
+                                    <p class="bubble-text">{{ msg.message_text }}</p>
+                                </div>
+                                <div class="message-timestamp">{{ msg.created_at or '' }}</div>
+                            </div>
+                            <div class="message-avatar-wrap avatar-student">🎓</div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
                         {% endif %}
 
-                        <!-- Typing / Reasoning Indicator -->
-                        <div class="message-turn message-ai typing-wrapper" id="typing-indicator" style="display: none;">
-                            <div class="message-avatar-wrap {% if interview_session.interviewer_gender == 'female' %}avatar-female{% else %}avatar-male{% endif %}">
+                        <div class="message-turn message-ai typing-wrapper" id="typing-indicator"
+                            style="display: none;">
+                            <div
+                                class="message-avatar-wrap {% if interview_session.interviewer_gender == 'female' %}avatar-female{% else %}avatar-male{% endif %}">
                                 {% if interview_session.interviewer_gender == 'female' %}👩‍💼{% else %}👨‍💼{% endif %}
                             </div>
                             <div class="message-body">
@@ -475,7 +440,6 @@
                             </div>
                         </div>
 
-                        <!-- Error / Retry Banner -->
                         <div id="chat-error-banner" class="chat-inline-error" style="display: none;">
                             <span class="error-icon">⚠️</span>
                             <span id="error-message-text" class="error-text">Failed to get AI response.</span>
@@ -484,50 +448,53 @@
 
                     </div>
 
-                    <!-- Chat Bottom Input Bar -->
                     <div class="chat-input-wrapper">
                         {% if interview_session.status != 'completed' %}
-                            <!-- Wrap-up Action Box (Shown when AI finishes all questions) -->
-                            <div id="interview-wrap-up-container" class="wrap-up-container" style="display: none; width: 100%; text-align: center; padding: 1.25rem 1rem; background: rgba(99, 102, 241, 0.12); border: 1.5px solid rgba(99, 102, 241, 0.35); border-radius: 12px; margin-bottom: 0.5rem; animation: fadeIn 0.4s ease-out;">
-                                <div style="font-size: 1.5rem; margin-bottom: 0.35rem;">🏁</div>
-                                <h4 style="margin: 0 0 0.35rem 0; font-size: 1.05rem; font-weight: 700; color: #f8fafc;">Interview Questions Completed</h4>
-                                <p style="margin: 0 0 1rem 0; font-size: 0.85rem; color: #cbd5e1;">All interview questions have been completed. Generate your comprehensive AI scorecard and feedback report.</p>
-                                <form action="{{ url_for('student.end_interview', session_id=interview_session.id) }}" method="POST" onsubmit="return confirmEndInterview(event);" style="display: inline-block;">
-                                    <button type="submit" class="btn btn-primary" id="btn-wrapup-end" style="padding: 0.75rem 1.75rem; font-size: 0.95rem; font-weight: 700; background: linear-gradient(135deg, #6366f1, #4f46e5); border: none; border-radius: 8px; box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4); cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem;">
-                                        <span>📊</span> End Interview &amp; Get Feedback
-                                    </button>
-                                </form>
-                            </div>
-
-                            <form id="chat-form" class="chat-form" onsubmit="return false;">
-                                <div class="input-container">
-                                    <textarea
-                                        id="chat-input"
-                                        class="chat-textarea"
-                                        placeholder="Type your answer here… (Enter to send, Shift+Enter for new line)"
-                                        rows="1"
-                                        autocomplete="off"
-                                        spellcheck="true"></textarea>
-                                    <button type="button" id="btn-send" class="btn-send-message" aria-label="Send Answer" title="Send answer">
-                                        <svg class="send-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                            <line x1="22" y1="2" x2="11" y2="13"></line>
-                                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-                                        </svg>
-                                    </button>
-                                </div>
+                        <div id="interview-wrap-up-container" class="wrap-up-container"
+                            style="display: none; width: 100%; text-align: center; padding: 1.25rem 1rem; background: rgba(99, 102, 241, 0.12); border: 1.5px solid rgba(99, 102, 241, 0.35); border-radius: 12px; margin-bottom: 0.5rem; animation: fadeIn 0.4s ease-out;">
+                            <div style="font-size: 1.5rem; margin-bottom: 0.35rem;">🏁</div>
+                            <h4 style="margin: 0 0 0.35rem 0; font-size: 1.05rem; font-weight: 700; color: #f8fafc;">
+                                Interview Questions Completed</h4>
+                            <p style="margin: 0 0 1rem 0; font-size: 0.85rem; color: #cbd5e1;">All interview questions
+                                have been completed. Generate your comprehensive AI scorecard and feedback report.</p>
+                            <form action="{{ url_for('student.end_interview', session_id=interview_session.id) }}"
+                                method="POST" onsubmit="return confirmEndInterview(event);"
+                                style="display: inline-block;">
+                                <button type="submit" class="btn btn-primary" id="btn-wrapup-end"
+                                    style="padding: 0.75rem 1.75rem; font-size: 0.95rem; font-weight: 700; background: linear-gradient(135deg, #6366f1, #4f46e5); border: none; border-radius: 8px; box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4); cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem;">
+                                    <span>📊</span> End Interview &amp; Get Feedback
+                                </button>
                             </form>
-                            <div class="chat-input-helper" id="chat-input-helper">
-                                <span><kbd>Enter ↵</kbd> send</span>
-                                <span class="helper-separator">•</span>
-                                <span id="mic-listening-badge" role="status" aria-live="polite">
-                                    <span class="mic-listening-dot"></span>
-                                    Listening…
-                                </span>
+                        </div>
+
+                        <form id="chat-form" class="chat-form" onsubmit="return false;">
+                            <div class="input-container">
+                                <textarea id="chat-input" class="chat-textarea"
+                                    placeholder="Type your answer here… (Enter to send, Shift+Enter for new line)"
+                                    rows="1" autocomplete="off" spellcheck="true"></textarea>
+                                <button type="button" id="btn-send" class="btn-send-message" aria-label="Send Answer"
+                                    title="Send answer">
+                                    <svg class="send-icon" viewBox="0 0 24 24" width="18" height="18" fill="none"
+                                        stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                                        stroke-linejoin="round">
+                                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                                    </svg>
+                                </button>
                             </div>
+                        </form>
+                        <div class="chat-input-helper" id="chat-input-helper">
+                            <span><kbd>Enter ↵</kbd> send</span>
+                            <span class="helper-separator">•</span>
+                            <span id="mic-listening-badge" role="status" aria-live="polite">
+                                <span class="mic-listening-dot"></span>
+                                Listening…
+                            </span>
+                        </div>
                         {% else %}
-                            <div class="chat-locked-bar">
-                                <span>🔒 Session concluded. Transcript is preserved.</span>
-                            </div>
+                        <div class="chat-locked-bar">
+                            <span>🔒 Session concluded. Transcript is preserved.</span>
+                        </div>
                         {% endif %}
                     </div>
 
@@ -538,13 +505,12 @@
                     <div class="transcript-document-view" id="transcript-doc-view">
                         <div class="transcript-doc-header">
                             <span class="doc-header-tag">Session Transcript</span>
-                            <button type="button" class="btn-copy-transcript" id="btn-copy-transcript" onclick="copyFullTranscript()">
+                            <button type="button" class="btn-copy-transcript" id="btn-copy-transcript"
+                                onclick="copyFullTranscript()">
                                 📋 Copy Text
                             </button>
                         </div>
-                        <div class="transcript-entries-list" id="transcript-entries-list">
-                            <!-- Populated dynamically via JS -->
-                        </div>
+                        <div class="transcript-entries-list" id="transcript-entries-list"></div>
                     </div>
                 </div>
 
@@ -560,8 +526,6 @@
 
             <div class="panel-card-body">
                 <div class="stat-metrics-grid">
-                    
-                    <!-- Metric 1: Questions Answered -->
                     <div class="stat-metric-card">
                         <span class="metric-label">Questions Answered</span>
                         <div class="metric-value-wrap">
@@ -570,7 +534,6 @@
                         </div>
                     </div>
 
-                    <!-- Metric 2: Average Answer Length -->
                     <div class="stat-metric-card">
                         <span class="metric-label">Average Answer Length</span>
                         <div class="metric-value-wrap">
@@ -579,7 +542,6 @@
                         </div>
                     </div>
 
-                    <!-- Metric 3: Current Stage -->
                     <div class="stat-metric-card">
                         <span class="metric-label">Active Stage</span>
                         <div class="metric-value-wrap">
@@ -587,7 +549,6 @@
                         </div>
                     </div>
 
-                    <!-- Metric 4: Avg Time Per Question -->
                     <div class="stat-metric-card">
                         <span class="metric-label">Avg Response Pace</span>
                         <div class="metric-value-wrap">
@@ -595,13 +556,12 @@
                             <span class="metric-unit">sec / turn</span>
                         </div>
                     </div>
-
                 </div>
 
-                <!-- Live Performance Tip -->
                 <div class="stats-coaching-tip">
                     <span class="tip-sparkle">💡</span>
-                    <p class="tip-sparkle-text">Aim for structured answers with context, actions, and quantifiable impact (STAR technique).</p>
+                    <p class="tip-sparkle-text">Aim for structured answers with context, actions, and quantifiable
+                        impact (STAR technique).</p>
                 </div>
             </div>
         </div>
@@ -634,9 +594,8 @@
             overlay.style.display = 'flex';
         }
 
-        // Cancel any active speech/TTS synthesis
         if (window.speechSynthesis) {
-            try { window.speechSynthesis.cancel(); } catch (_) {}
+            try { window.speechSynthesis.cancel(); } catch (_) { }
         }
 
         return true;

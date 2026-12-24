@@ -1,0 +1,31 @@
+{
+    "college_name": "IMRD",
+    "faculty": [
+        {
+            "id": "director",
+            "name": "Dr. Vaishali Patil",
+            "gender": "female",
+            "title": "Director, IMRD",
+            "short_title": "Director",
+            "photo": "js/avatar/img/director.jpg",
+            "badge": "Director",
+            "description": "Comprehensive leadership, core concept evaluation, analytical thinking, and strategic communication.",
+            "persona": "Director, IMRD — Academic leadership, institutional vision, strategic thinking, and leadership readiness.",
+            "result_label": "Interview conducted by Dr. Vaishali Patil",
+            "result_subtitle": "Director, IMRD"
+        },
+        {
+            "id": "hod",
+            "name": "Dr. Manoj Behere",
+            "gender": "male",
+            "title": "HOD, MCA & IMCA",
+            "short_title": "HOD, MCA & IMCA",
+            "photo": "js/avatar/img/hod.jpg",
+            "badge": "HOD, MCA & IMCA",
+            "description": "Rigorous technical questioning, software engineering principles, algorithms, and applied problem solving.",
+            "persona": "HOD, MCA & IMCA — Technical rigor, computer applications foundation, problem-solving, and practical development mastery.",
+            "result_label": "Interview conducted by Dr. Manoj Behere",
+            "result_subtitle": "HOD, MCA & IMCA"
+        }
+    ]
+}
