@@ -150,6 +150,15 @@ Rules:
 - Ask EXACTLY ONE question at a time. Never combine multiple sub-questions.
 - Tone: Friendly, supportive senior college mentor who wants the student to learn and succeed."""
 
+    SPOKEN_STYLE_DIRECTIVE = """SPOKEN-STYLE ENGLISH (for TTS):
+- Write all responses as spoken English — short, natural sentences.
+- Before each new question, add a brief natural acknowledgement of the candidate's previous answer (e.g., "That's a good point.", "Makes sense.", "Interesting.").
+- Do NOT use markdown, bullet lists, numbered lists, emojis, or headings.
+- Do NOT use asterisks, bold, or code blocks.
+- Keep the entire response to 1-3 short sentences.
+- This text will be read aloud by a TTS engine — make it sound natural when spoken.
+"""
+
     difficulty_section = _difficulty_directive(difficulty_level)
 
     return f"""You are a friendly AI Practice Coach helping a college student practice "{topic}".
@@ -164,6 +173,8 @@ COACH PERSONA & STYLE:
 - You want {candidate_name} to feel confident and learn without feeling stressed or intimidated.
 
 {plain_english_directive}
+
+{SPOKEN_STYLE_DIRECTIVE}
 
 {difficulty_section}
 

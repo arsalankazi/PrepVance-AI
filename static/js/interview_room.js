@@ -450,8 +450,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // =============================================================
     // MODULE 10 — Part A: VoiceOutputManager (Text-to-Speech)
-    // Prosody Engineering — natural human-like delivery
-    // Indian accent preserved via en-IN voice + pitch, rate normalized
+    // Primary: edge-tts (Indian neural voice) via /tts endpoint
+    // Fallback: browser SpeechSynthesis (en-IN preferred)
     // =============================================================
     const VoiceOutputManager = (() => {
         const btnTts = document.getElementById('btn-tts-toggle');
@@ -461,20 +461,20 @@ document.addEventListener('DOMContentLoaded', () => {
         let voices = [];
         const voiceCache = { male: null, female: null };
 
-        // Explicitly validates that the voice is English and rejects Hindi / non-English languages
+        let currentAudio = null;
+        let currentAudioUrl = null;
+        let ttsRequestCounter = 0;  // discards stale requests
+
         function isEnglishVoice(v) {
             if (!v || !v.lang) return false;
             const l = v.lang.toLowerCase().replace('_', '-');
             const name = (v.name || '').toLowerCase();
-
             if (l.startsWith('hi') || l === 'hi' || /hindi|हिन्दी|marathi|tamil|telugu|kannada|bengali|gujarati/i.test(name)) {
                 return false;
             }
-
             return l.startsWith('en');
         }
 
-        // Strictly matches English India (en-IN) and rejects Hindi
         function isEnglishIndia(v) {
             if (!isEnglishVoice(v)) return false;
             const l = v.lang.toLowerCase().replace('_', '-');
@@ -498,88 +498,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function resolveVoice(gender, voiceList) {
             if (!voiceList || !voiceList.length) {
-                return {
-                    voice: null,
-                    pitch: gender === 'male' ? 0.85 : 1.0,
-                    rate: 1.0,
-                    isFallback: true,
-                    reason: 'No voices available in browser'
-                };
+                return { voice: null, pitch: gender === 'male' ? 0.92 : 1.0, rate: 1.05, isFallback: true, reason: 'No voices' };
             }
-
             const englishVoices = voiceList.filter(v => isEnglishVoice(v));
+            const naturalVoices = englishVoices.filter(v => /natural|online|neural|premium/i.test(v.name || ''));
             const enInVoices = englishVoices.filter(v => isEnglishIndia(v));
-            const enGbVoices = englishVoices.filter(v => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith('en-gb'));
-            const enUsVoices = englishVoices.filter(v => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith('en-us'));
 
-            // Priority: en-IN (Indian accent) → en-GB → en-US → any English
-            // Pitch preserves Indian accent character; rate 1.0 = natural speed
             if (gender === 'male') {
+                const naturalEnInMale = naturalVoices.find(v => isEnglishIndia(v) && isMaleVoice(v));
+                if (naturalEnInMale) return { voice: naturalEnInMale, pitch: 0.92, rate: 1.05, isFallback: false, reason: 'Natural en-IN male' };
                 const inMale = enInVoices.find(v => isMaleVoice(v));
-                if (inMale) {
-                    return { voice: inMale, pitch: 0.88, rate: 1.0, isFallback: false, reason: 'en-IN male voice' };
-                }
-
-                const gbMale = enGbVoices.find(v => isMaleVoice(v));
-                if (gbMale) {
-                    return { voice: gbMale, pitch: 0.88, rate: 1.0, isFallback: false, reason: 'en-GB male voice' };
-                }
-
-                const usMale = enUsVoices.find(v => isMaleVoice(v));
-                if (usMale) {
-                    return { voice: usMale, pitch: 0.88, rate: 1.0, isFallback: false, reason: 'en-US male voice' };
-                }
-
-                const anyEnMale = englishVoices.find(v => isMaleVoice(v));
-                if (anyEnMale) {
-                    return { voice: anyEnMale, pitch: 0.88, rate: 1.0, isFallback: false, reason: 'English male voice' };
-                }
-
-                if (englishVoices.length > 0) {
-                    return { voice: englishVoices[0], pitch: 0.55, rate: 1.0, isFallback: true, reason: 'English female voice downshifted to male (pitch 0.55)' };
-                }
-
-                return { voice: voiceList[0], pitch: 0.55, rate: 1.0, isFallback: true, reason: 'Default voice downshifted to male (pitch 0.55)' };
+                if (inMale) return { voice: inMale, pitch: 0.88, rate: 1.0, isFallback: false, reason: 'en-IN male' };
             } else {
+                const naturalEnInFemale = naturalVoices.find(v => isEnglishIndia(v) && isFemaleVoice(v));
+                if (naturalEnInFemale) return { voice: naturalEnInFemale, pitch: 1.0, rate: 1.05, isFallback: false, reason: 'Natural en-IN female' };
                 const inFemale = enInVoices.find(v => isFemaleVoice(v)) || enInVoices[0];
-                if (inFemale) {
-                    return { voice: inFemale, pitch: 1.0, rate: 1.0, isFallback: false, reason: 'en-IN female voice' };
-                }
-
-                const gbFemale = enGbVoices.find(v => isFemaleVoice(v)) || enGbVoices[0];
-                if (gbFemale) {
-                    return { voice: gbFemale, pitch: 1.0, rate: 1.0, isFallback: false, reason: 'en-GB female voice' };
-                }
-
-                const usFemale = enUsVoices.find(v => isFemaleVoice(v)) || enUsVoices[0];
-                if (usFemale) {
-                    return { voice: usFemale, pitch: 1.0, rate: 1.0, isFallback: false, reason: 'en-US female voice' };
-                }
-
-                const anyEnFemale = englishVoices.find(v => isFemaleVoice(v));
-                if (anyEnFemale) {
-                    return { voice: anyEnFemale, pitch: 1.0, rate: 1.0, isFallback: false, reason: 'English female voice' };
-                }
-
-                if (englishVoices.length > 0) {
-                    return { voice: englishVoices[0], pitch: 1.0, rate: 1.0, isFallback: true, reason: 'English voice' };
-                }
-
-                return { voice: voiceList[0], pitch: 1.0, rate: 1.0, isFallback: true, reason: 'Default voice' };
+                if (inFemale) return { voice: inFemale, pitch: 1.0, rate: 1.0, isFallback: false, reason: 'en-IN female' };
             }
+            return { voice: null, pitch: gender === 'male' ? 0.88 : 1.0, rate: 1.0, isFallback: true, reason: 'No en-IN voice; browser default' };
         }
 
         function getOrSelectVoice(gender) {
             const targetGender = gender || interviewerGender || 'male';
-
-            if (voiceCache[targetGender]) {
-                return voiceCache[targetGender];
-            }
-
-            if (!voices.length && synth) {
-                voices = synth.getVoices() || [];
-            }
-
+            if (voiceCache[targetGender]) return voiceCache[targetGender];
+            if (!voices.length && synth) voices = synth.getVoices() || [];
             const result = resolveVoice(targetGender, voices);
             voiceCache[targetGender] = result;
             return result;
@@ -587,9 +529,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function loadVoices() {
             voices = synth ? synth.getVoices() : [];
-            if (voices.length) {
-                getOrSelectVoice(interviewerGender);
-            }
+            voiceCache.male = null;
+            voiceCache.female = null;
+            if (voices.length) getOrSelectVoice(interviewerGender);
         }
 
         if (synth) {
@@ -600,101 +542,101 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         function setSubtitle(text) {
-            if (subtitleEl && text) {
-                subtitleEl.textContent = text;
-            }
+            if (subtitleEl && text) subtitleEl.textContent = text;
         }
 
-        // ── Prosody Engineering: sentence-level inflection ──────
-        // Web Speech API doesn't support SSML, so we apply prosody
-        // by splitting text into sentences and varying pitch/rate.
-        function buildProsodyPlan(text) {
-            // Split into sentences (keep punctuation)
-            const sentences = text.match(/[^.!?…]+[.!?…]?/g) || [text];
-            const plan = [];
-            for (let i = 0; i < sentences.length; i++) {
-                const s = sentences[i].trim();
-                if (!s) continue;
-                let pitch = 1.0;
-                let rate = 1.0;
-
-                // Question → pitch up (curiosity/engagement)
-                if (/\?$/.test(s)) {
-                    pitch = 1.08;
-                    rate = 1.02;
-                }
-                // Exclamation → pitch + rate up (enthusiasm)
-                else if (/!$/.test(s)) {
-                    pitch = 1.12;
-                    rate = 1.06;
-                }
-                // Ellipsis → slow + slight pitch down (thoughtful pause)
-                else if (/…$/.test(s) || /\.\.\.$/.test(s)) {
-                    pitch = 0.96;
-                    rate = 0.88;
-                }
-                // Statement → natural declination (first sentence slightly higher)
-                else {
-                    pitch = i === 0 ? 1.02 : 0.98;
-                    rate = 1.0;
-                }
-
-                plan.push({ text: s, pitch, rate });
-            }
-            return plan;
-        }
-
-        function speak(text) {
-            setSubtitle(text);
-            if (!synth || !text || isMuted) return;
+        // ── Browser fallback TTS (en-IN preferred) ──────────────
+        function speakWithBrowser(text) {
+            if (!synth || !text) return;
             synth.cancel();
-
             const voiceSetup = getOrSelectVoice(interviewerGender);
-            const plan = buildProsodyPlan(text);
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-IN';
+            utterance.rate = 1.05;
+            utterance.pitch = interviewerGender === 'male' ? 0.92 : 1.0;
+            utterance.volume = 1.0;
+            if (voiceSetup.voice) utterance.voice = voiceSetup.voice;
+            utterance.onstart = () => AvatarAnimator.startSpeaking(utterance, text);
+            utterance.onend = () => AvatarAnimator.stopSpeaking();
+            utterance.onerror = () => AvatarAnimator.stopSpeaking();
+            synth.speak(utterance);
+        }
 
-            // Speak sentence-by-sentence with prosody variation
-            // This creates natural inflection that flat single-utterance lacks.
-            let idx = 0;
-            function speakNext() {
-                if (idx >= plan.length) return;
-                const item = plan[idx++];
-                const utterance = new SpeechSynthesisUtterance(item.text);
-
-                // Apply voice-level pitch/rate + sentence-level prosody
-                utterance.rate = (voiceSetup.rate || 1.0) * item.rate;
-                utterance.pitch = Math.min(2.0, Math.max(0.0, (voiceSetup.pitch || 1.0) * item.pitch));
-                utterance.volume = 1.0;
-                if (voiceSetup.voice) utterance.voice = voiceSetup.voice;
-
-                utterance.onstart = () => {
-                    if (idx === 1) AvatarAnimator.startSpeaking(utterance, text);
-                };
-                utterance.onend = () => {
-                    // Small natural pause between sentences
-                    if (idx < plan.length) {
-                        setTimeout(speakNext, 120);
-                    } else {
-                        AvatarAnimator.stopSpeaking();
-                    }
-                };
-                utterance.onerror = () => {
-                    if (idx < plan.length) {
-                        setTimeout(speakNext, 50);
-                    } else {
-                        AvatarAnimator.stopSpeaking();
-                    }
-                };
-
-                synth.speak(utterance);
+        // ── Stop current audio + cancel pending request ─────────
+        function stopAudio() {
+            ttsRequestCounter++;  // discard any in-flight request
+            if (currentAudio) {
+                try { currentAudio.pause(); currentAudio.src = ''; } catch (_) { }
+                currentAudio = null;
             }
+            if (currentAudioUrl) {
+                try { URL.revokeObjectURL(currentAudioUrl); } catch (_) { }
+                currentAudioUrl = null;
+            }
+            if (synth) { try { synth.cancel(); } catch (_) { } }
+        }
 
-            speakNext();
+        // ── Primary: edge-tts via backend ───────────────────────
+        async function speak(text) {
+            setSubtitle(text);
+            if (!text || isMuted) return;
+            stopAudio();
+            const myRequestId = ++ttsRequestCounter;
+
+            try {
+                const res = await fetch(`/student/interviews/${sessionId}/tts`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'audio/mpeg' },
+                    body: JSON.stringify({ text })
+                });
+                if (myRequestId !== ttsRequestCounter) return; // stale
+                if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
+
+                const blob = await res.blob();
+                if (myRequestId !== ttsRequestCounter) return; // stale after blob
+                const url = URL.createObjectURL(blob);
+                currentAudioUrl = url;
+                const audio = new Audio(url);
+                currentAudio = audio;
+
+                audio.onplay = () => AvatarAnimator.startSpeaking(null, text);
+                audio.onended = () => {
+                    AvatarAnimator.stopSpeaking();
+                    if (currentAudioUrl) { try { URL.revokeObjectURL(currentAudioUrl); } catch (_) { } }
+                    currentAudioUrl = null; currentAudio = null;
+                };
+                audio.onerror = () => {
+                    AvatarAnimator.stopSpeaking();
+                    if (currentAudioUrl) { try { URL.revokeObjectURL(currentAudioUrl); } catch (_) { } }
+                    currentAudioUrl = null; currentAudio = null;
+                    if (myRequestId === ttsRequestCounter) speakWithBrowser(text);
+                };
+
+                try {
+                    await audio.play();
+                } catch (playErr) {
+                    if (playErr && playErr.name === 'NotAllowedError') {
+                        // Autoplay blocked — play on next user click
+                        const resume = () => {
+                            audio.play().catch(() => { });
+                            window.removeEventListener('click', resume);
+                        };
+                        window.addEventListener('click', resume, { once: true });
+                    } else {
+                        throw playErr;
+                    }
+                }
+            } catch (err) {
+                if (myRequestId !== ttsRequestCounter) return;
+                console.warn('[TTS] edge-tts failed, falling back to browser:', err);
+                speakWithBrowser(text);
+            }
         }
 
         function mute() {
             isMuted = true;
             voiceCache[interviewerGender] = null;
-            if (synth) synth.cancel();
+            stopAudio();
             AvatarAnimator.stopSpeaking();
             if (btnTts) {
                 const iconEl = btnTts.querySelector('.ctrl-icon');
@@ -720,7 +662,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         function cancel() {
-            if (synth) { synth.cancel(); }
+            stopAudio();
             AvatarAnimator.stopSpeaking();
         }
 
@@ -763,7 +705,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const rec = new SpeechRec();
             rec.continuous = true;   // keep going through natural pauses
             rec.interimResults = true;   // live preview while speaking
-            rec.lang = 'en-US';
+            rec.lang = 'en-IN';
             rec.maxAlternatives = 1;
 
             rec.onstart = () => {

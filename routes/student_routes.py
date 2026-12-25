@@ -33,6 +33,15 @@ from utils.faculty_config import (
 
 student_bp = Blueprint('student', __name__, url_prefix='/student')
 
+
+def _edge_tts_voice_for_gender(gender):
+    """Map interviewer gender to an Indian English neural voice."""
+    g = (gender or 'male').strip().lower()
+    if g == 'female':
+        return 'en-IN-NeerjaExpressiveNeural'
+    return 'en-IN-PrabhatNeural'
+
+
 # Predefined job roles for the interview setup form.
 # Used by both the POST validator and the template dropdown.
 JOB_ROLES = [
@@ -913,6 +922,50 @@ def interview_chat(session_id: int):
 
     status_code = 200 if result.get("success") or result.get("fallback_used") else 500
     return jsonify(result), status_code
+
+
+@student_bp.route('/interviews/<int:session_id>/tts', methods=['POST'])
+@login_required
+def interview_tts(session_id: int):
+    """
+    Generate natural Indian-accent English speech via edge-tts.
+    Body: {"text": "..."} — max 1500 chars. Returns audio/mpeg.
+    Falls back to 503 on any error (frontend will use browser TTS).
+    """
+    user_id = session.get('student_id') or session.get('user_id')
+    user = User.get_by_id(user_id)
+    if not user:
+        return jsonify({"success": False, "error": "Unauthorized session."}), 401
+
+    interview_session = InterviewSession.get_by_id(session_id)
+    if not interview_session:
+        return jsonify({"success": False, "error": f"Interview session {session_id} not found."}), 404
+
+    if interview_session.user_id != user.id:
+        return jsonify({"success": False, "error": "Forbidden."}), 403
+
+    data = request.get_json(silent=True) or {}
+    text = (data.get('text') or '').strip()
+    if not text:
+        return jsonify({"success": False, "error": "Text is required."}), 400
+    if len(text) > 1500:
+        text = text[:1500]
+
+    voice = _edge_tts_voice_for_gender(interview_session.interviewer_gender)
+
+    try:
+        import edge_tts
+        audio = b"".join(
+            c["data"] for c in edge_tts.Communicate(text, voice).stream_sync()
+            if c["type"] == "audio"
+        )
+        if not audio:
+            current_app.logger.error(f"[TTS] edge-tts returned empty audio for session #{session_id}")
+            return jsonify({"success": False, "error": "TTS unavailable."}), 503
+        return current_app.response_class(audio, mimetype='audio/mpeg')
+    except Exception as exc:
+        current_app.logger.error(f"[TTS] edge-tts failed for session #{session_id}: {exc}")
+        return jsonify({"success": False, "error": "TTS unavailable."}), 503
 
 
 @student_bp.route('/interviews/<int:session_id>/messages', methods=['GET'])

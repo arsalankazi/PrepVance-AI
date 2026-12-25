@@ -306,6 +306,15 @@ Rules:
 - Ask EXACTLY ONE question at a time. Never combine multiple sub-questions.
 - Tone: Friendly, supportive senior engineer / mentor who wants the student to do well."""
 
+    SPOKEN_STYLE_DIRECTIVE = """SPOKEN-STYLE ENGLISH (for TTS):
+- Write all responses as spoken English — short, natural sentences.
+- Before each new question, add a brief natural acknowledgement of the candidate's previous answer (e.g., "That's a good point.", "Makes sense.", "Interesting.").
+- Do NOT use markdown, bullet lists, numbered lists, emojis, or headings.
+- Do NOT use asterisks, bold, or code blocks.
+- Keep the entire response to 1-3 short sentences.
+- This text will be read aloud by a TTS engine — make it sound natural when spoken.
+"""
+
     system_instruction = f"""You are {interviewer_name}, a friendly and supportive senior engineer conducting a mock interview for the position of "{job_role}".
 
 CANDIDATE CONTEXT:
@@ -319,6 +328,8 @@ INTERVIEWER PERSONA & TONE:
 - Style: Friendly, approachable, and encouraging. You are like a helpful senior college mentor who wants {candidate_name} to do their best.
 
 {plain_english_directive}
+
+{SPOKEN_STYLE_DIRECTIVE}
 
 {type_directive}
 
@@ -689,4 +700,3 @@ def get_next_question(session_id: int, student_answer: str | None = None) -> dic
         "fallback_used": is_fallback,
         "error": None if not is_fallback else result_text
     }
-
