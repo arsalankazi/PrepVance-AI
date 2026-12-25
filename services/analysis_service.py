@@ -348,6 +348,15 @@ def generate_interview_analysis(session, messages: list) -> dict | None:
         logger.warning(f"[AnalysisService] No messages for session #{session.id}. Returning None.")
         return None
 
+    # Defense-in-depth: require at least one non-empty student answer
+    student_answers = [
+        m for m in messages
+        if getattr(m, 'sender', None) == 'student' and (getattr(m, 'message_text', '') or '').strip()
+    ]
+    if not student_answers:
+        logger.warning(f"[AnalysisService] No student answers for session #{session.id}. Returning None.")
+        return None
+
     prompt = _build_analysis_prompt(session, messages)
 
     # Single-shot call: the prompt is self-contained.

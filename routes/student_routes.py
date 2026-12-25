@@ -725,6 +725,14 @@ def end_interview(session_id: int):
     # Fetch full conversation history for analysis
     messages = InterviewMessage.get_by_session(session_id)
 
+    # Guard: if student answered nothing, skip Gemini analysis entirely
+    student_answers = [m for m in messages if m.sender == 'student' and (m.message_text or '').strip()]
+    if not student_answers:
+        current_app.logger.info(f"[EndInterview] Session #{session_id} has no student answers — skipping AI analysis.")
+        InterviewReport.create_unavailable(session_id)
+        interview_session.complete()
+        return redirect(url_for('student.interview_results', session_id=session_id))
+
     # Attempt AI analysis — falls back gracefully if Gemini is unavailable
     try:
         analysis = generate_interview_analysis(interview_session, messages)
@@ -1222,6 +1230,14 @@ def end_practice(session_id: int):
         return redirect(url_for('student.dashboard'))
 
     messages = InterviewMessage.get_by_session(session_id)
+
+    # Guard: if student answered nothing, skip Gemini analysis entirely
+    student_answers = [m for m in messages if m.sender == 'student' and (m.message_text or '').strip()]
+    if not student_answers:
+        current_app.logger.info(f"[EndPractice] Session #{session_id} has no student answers — skipping AI analysis.")
+        InterviewReport.create_unavailable(session_id)
+        practice_session.complete()
+        return redirect(url_for('student.interview_results', session_id=session_id))
 
     # Reuse existing analysis service — it's topic-agnostic
     try:

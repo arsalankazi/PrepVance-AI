@@ -19,29 +19,29 @@ document.addEventListener('DOMContentLoaded', () => {
     // ─────────────────────────────────────────────
     // Session Configuration & State
     // ─────────────────────────────────────────────
-    const sessionId         = parseInt(roomWrapper.dataset.sessionId, 10);
-    const sessionStatus     = roomWrapper.dataset.sessionStatus || 'setup';
-    const interviewerName   = roomWrapper.dataset.interviewerName || 'AI Interviewer';
+    const sessionId = parseInt(roomWrapper.dataset.sessionId, 10);
+    const sessionStatus = roomWrapper.dataset.sessionStatus || 'setup';
+    const interviewerName = roomWrapper.dataset.interviewerName || 'AI Interviewer';
     const interviewerGender = (roomWrapper.dataset.interviewerGender || 'male').toLowerCase();
-    const studentName       = roomWrapper.dataset.studentName || 'Candidate';
-    const jobRole           = roomWrapper.dataset.jobRole || 'the position';
-    const interviewType     = roomWrapper.dataset.interviewType || 'mixed';
-    const totalQuestions    = parseInt(roomWrapper.dataset.totalQuestions, 10) || 8;
-    const isCompleted       = sessionStatus === 'completed';
+    const studentName = roomWrapper.dataset.studentName || 'Candidate';
+    const jobRole = roomWrapper.dataset.jobRole || 'the position';
+    const interviewType = roomWrapper.dataset.interviewType || 'mixed';
+    const totalQuestions = parseInt(roomWrapper.dataset.totalQuestions, 10) || 8;
+    const isCompleted = sessionStatus === 'completed';
 
     // ─────────────────────────────────────────────
     // DOM Elements — Module 11 core
     // ─────────────────────────────────────────────
-    const chatContainer   = document.getElementById('chat-messages');
+    const chatContainer = document.getElementById('chat-messages');
     const typingIndicator = document.getElementById('typing-indicator');
-    const chatInput       = document.getElementById('chat-input');
-    const btnSend         = document.getElementById('btn-send');
-    const turnCountElem   = document.getElementById('turn-count');
-    const errorBanner     = document.getElementById('chat-error-banner');
-    const errorTextElem   = document.getElementById('error-message-text');
-    const btnRetry        = document.getElementById('btn-retry');
+    const chatInput = document.getElementById('chat-input');
+    const btnSend = document.getElementById('btn-send');
+    const turnCountElem = document.getElementById('turn-count');
+    const errorBanner = document.getElementById('chat-error-banner');
+    const errorTextElem = document.getElementById('error-message-text');
+    const btnRetry = document.getElementById('btn-retry');
 
-    let isSubmitting      = false;
+    let isSubmitting = false;
     let pendingAnswerText = null;
     let isWrapUpTriggered = false;
 
@@ -71,10 +71,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // appendMessageBubble — builds + inserts a chat turn
     // ─────────────────────────────────────────────
     function appendMessageBubble(sender, messageText, timestamp = null) {
-        const turnDiv     = document.createElement('div');
+        const turnDiv = document.createElement('div');
         turnDiv.className = `message-turn message-${sender} animate-bubble`;
 
-        const timeStr     = timestamp || getCurrentTimeString();
+        const timeStr = timestamp || getCurrentTimeString();
         const avatarEmoji = interviewerGender === 'female' ? '👩‍💼' : '👨‍💼';
         const avatarClass = interviewerGender === 'female' ? 'avatar-female' : 'avatar-male';
 
@@ -171,8 +171,8 @@ document.addEventListener('DOMContentLoaded', () => {
     async function sendTurn(answerText) {
         if (isSubmitting || isCompleted) return;
 
-        isSubmitting      = true;
-        pendingAnswerText  = answerText;
+        isSubmitting = true;
+        pendingAnswerText = answerText;
         hideError();
         showTyping();
         AvatarAnimator.startThinking();
@@ -262,12 +262,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!chatInput || isSubmitting || isCompleted) return;
         const text = chatInput.value.trim();
         if (!text) return;
-        
+
         // Stop and reset voice input tracking so old transcription is not re-used
         VoiceInputManager.reset();
 
         appendMessageBubble('student', text);
-        chatInput.value        = '';
+        chatInput.value = '';
         chatInput.style.height = 'auto';
         sendTurn(text);
     }
@@ -296,24 +296,24 @@ document.addEventListener('DOMContentLoaded', () => {
     // =============================================================
     const AvatarLipSyncEngine = (() => {
         const mouthElem = document.getElementById('avatar-mouth');
-        const leftEye   = document.getElementById('overlay-eye-left') || document.getElementById('avatar-left-eye');
-        const rightEye  = document.getElementById('overlay-eye-right') || document.getElementById('avatar-right-eye');
+        const leftEye = document.getElementById('overlay-eye-left') || document.getElementById('avatar-left-eye');
+        const rightEye = document.getElementById('overlay-eye-right') || document.getElementById('avatar-right-eye');
 
         // Dynamic morphing mouth path coordinates (Bug 1 Fix: Subtle, natural micro-visemes)
         const VISEMES = {
             closed: 'M 20 30 Q 50 32 80 30',
-            half:   'M 22 29 Q 50 36 78 29 Q 50 25 22 29 Z',
-            open:   'M 20 28 Q 50 40 80 28 Q 50 20 20 28 Z',
-            round:  'M 28 27 Q 50 38 72 27 Q 50 20 28 27 Z'
+            half: 'M 22 29 Q 50 36 78 29 Q 50 25 22 29 Z',
+            open: 'M 20 28 Q 50 40 80 28 Q 50 20 20 28 Z',
+            round: 'M 28 27 Q 50 38 72 27 Q 50 20 28 27 Z'
         };
 
         const visemeCadence = ['half', 'open', 'half', 'closed', 'open', 'round', 'half', 'closed'];
 
-        let isSpeaking         = false;
-        let animFrameId        = null;
-        let lastVisemeTime     = 0;
-        let cadenceIndex       = 0;
-        let blinkTimeoutId     = null;
+        let isSpeaking = false;
+        let animFrameId = null;
+        let lastVisemeTime = 0;
+        let cadenceIndex = 0;
+        let blinkTimeoutId = null;
 
         // ── Autonomous Natural Eye-Blinking (Randomized 2-6s) ───
         function triggerBlink() {
@@ -322,7 +322,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 rightEye.classList.add('is-blinking');
 
                 setTimeout(() => {
-                    if (leftEye)  leftEye.classList.remove('is-blinking');
+                    if (leftEye) leftEye.classList.remove('is-blinking');
                     if (rightEye) rightEye.classList.remove('is-blinking');
                 }, 140);
             }
@@ -360,8 +360,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // ── Start / Stop Speaking ───────────────────────────────
         function start(utterance, text) {
-            isSpeaking     = true;
-            cadenceIndex   = 0;
+            isSpeaking = true;
+            cadenceIndex = 0;
             lastVisemeTime = 0;
 
             if (animFrameId) cancelAnimationFrame(animFrameId);
@@ -403,8 +403,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Three states: idle | is-thinking | is-speaking
     // =============================================================
     const AvatarAnimator = (() => {
-        const ring         = document.getElementById('avatar-speaking-ring');
-        const speakingBadge= document.getElementById('ai-speaking-badge');
+        const ring = document.getElementById('avatar-speaking-ring');
+        const speakingBadge = document.getElementById('ai-speaking-badge');
         const speakingText = document.getElementById('ai-speaking-text');
 
         function startSpeaking(utterance = null, text = '') {
@@ -450,15 +450,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // =============================================================
     // MODULE 10 — Part A: VoiceOutputManager (Text-to-Speech)
-    // Strict English filtering, en-IN prioritization & per-gender cache
+    // Prosody Engineering — natural human-like delivery
+    // Indian accent preserved via en-IN voice + pitch, rate normalized
     // =============================================================
     const VoiceOutputManager = (() => {
-        const btnTts      = document.getElementById('btn-tts-toggle');
-        const subtitleEl  = document.getElementById('ai-subtitle-text');
-        const synth       = window.speechSynthesis;
-        let isMuted       = false;
-        let voices        = [];
-        const voiceCache  = { male: null, female: null };
+        const btnTts = document.getElementById('btn-tts-toggle');
+        const subtitleEl = document.getElementById('ai-subtitle-text');
+        const synth = window.speechSynthesis;
+        let isMuted = false;
+        let voices = [];
+        const voiceCache = { male: null, female: null };
 
         // Explicitly validates that the voice is English and rejects Hindi / non-English languages
         function isEnglishVoice(v) {
@@ -466,9 +467,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const l = v.lang.toLowerCase().replace('_', '-');
             const name = (v.name || '').toLowerCase();
 
-            // Explicitly reject Hindi (hi-IN) and other regional non-English language voices
             if (l.startsWith('hi') || l === 'hi' || /hindi|हिन्दी|marathi|tamil|telugu|kannada|bengali|gujarati/i.test(name)) {
-                console.log(`[Voice] Rejected '${v.name}' — lang ${v.lang} is not English`);
                 return false;
             }
 
@@ -480,8 +479,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!isEnglishVoice(v)) return false;
             const l = v.lang.toLowerCase().replace('_', '-');
             const name = (v.name || '').toLowerCase();
-            return l === 'en-in' || l.startsWith('en-in') || 
-                   ((/india|indian/i.test(name) || /ravi|heera|prabhat|swara|priya|ananya|neerja/i.test(name)) && l.startsWith('en'));
+            return l === 'en-in' || l.startsWith('en-in') ||
+                ((/india|indian/i.test(name) || /ravi|heera|prabhat|swara|priya|ananya|neerja/i.test(name)) && l.startsWith('en'));
         }
 
         function isFemaleVoice(v) {
@@ -501,88 +500,72 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!voiceList || !voiceList.length) {
                 return {
                     voice: null,
-                    pitch: gender === 'male' ? 0.5 : 1.0,
-                    rate: gender === 'male' ? 0.9 : 0.95,
+                    pitch: gender === 'male' ? 0.85 : 1.0,
+                    rate: 1.0,
                     isFallback: true,
                     reason: 'No voices available in browser'
                 };
             }
 
-            // Strictly filter out non-English / Hindi voices
             const englishVoices = voiceList.filter(v => isEnglishVoice(v));
             const enInVoices = englishVoices.filter(v => isEnglishIndia(v));
             const enGbVoices = englishVoices.filter(v => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith('en-gb'));
             const enUsVoices = englishVoices.filter(v => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith('en-us'));
 
-            console.log(`[Voice] Candidates evaluated:`, JSON.stringify(englishVoices.slice(0, 5).map(v => ({ name: v.name, lang: v.lang }))));
-
+            // Priority: en-IN (Indian accent) → en-GB → en-US → any English
+            // Pitch preserves Indian accent character; rate 1.0 = natural speed
             if (gender === 'male') {
-                // 1. en-IN Male voice (Microsoft Ravi, etc.) — pitch 0.95
                 const inMale = enInVoices.find(v => isMaleVoice(v));
                 if (inMale) {
-                    return { voice: inMale, pitch: 0.95, rate: 0.95, isFallback: false, reason: 'en-IN male voice' };
+                    return { voice: inMale, pitch: 0.88, rate: 1.0, isFallback: false, reason: 'en-IN male voice' };
                 }
 
-                // 2. en-GB Male voice (Microsoft George, Google UK English Male) — pitch 0.95
                 const gbMale = enGbVoices.find(v => isMaleVoice(v));
                 if (gbMale) {
-                    return { voice: gbMale, pitch: 0.95, rate: 0.95, isFallback: false, reason: 'en-GB male voice' };
+                    return { voice: gbMale, pitch: 0.88, rate: 1.0, isFallback: false, reason: 'en-GB male voice' };
                 }
 
-                // 3. en-US Male voice (Microsoft David, Microsoft Mark, Google US English Male) — pitch 0.95
                 const usMale = enUsVoices.find(v => isMaleVoice(v));
                 if (usMale) {
-                    return { voice: usMale, pitch: 0.95, rate: 0.95, isFallback: false, reason: 'en-US male voice' };
+                    return { voice: usMale, pitch: 0.88, rate: 1.0, isFallback: false, reason: 'en-US male voice' };
                 }
 
-                // 4. Any en-* Male voice — pitch 0.95
                 const anyEnMale = englishVoices.find(v => isMaleVoice(v));
                 if (anyEnMale) {
-                    return { voice: anyEnMale, pitch: 0.95, rate: 0.95, isFallback: false, reason: 'English male voice' };
+                    return { voice: anyEnMale, pitch: 0.88, rate: 1.0, isFallback: false, reason: 'English male voice' };
                 }
 
-                // 5. Any en-* voice (female fallback) — aggressive downshift pitch 0.5, rate 0.9
                 if (englishVoices.length > 0) {
-                    console.log("[Voice] Aggressive downshift: female voice used for male persona — pitch 0.5");
-                    return { voice: englishVoices[0], pitch: 0.5, rate: 0.9, isFallback: true, reason: 'English female voice downshifted to male (pitch 0.5)' };
+                    return { voice: englishVoices[0], pitch: 0.55, rate: 1.0, isFallback: true, reason: 'English female voice downshifted to male (pitch 0.55)' };
                 }
 
-                // 6. Default browser voice fallback — pitch 0.5, rate 0.9
-                console.log("[Voice] Aggressive downshift: female voice used for male persona — pitch 0.5");
-                return { voice: voiceList[0], pitch: 0.5, rate: 0.9, isFallback: true, reason: 'Default voice downshifted to male (pitch 0.5)' };
+                return { voice: voiceList[0], pitch: 0.55, rate: 1.0, isFallback: true, reason: 'Default voice downshifted to male (pitch 0.55)' };
             } else {
-                // FEMALE INTERVIEWER
-                // 1. en-IN Female voice (Microsoft Heera, etc.) — pitch 1.0
                 const inFemale = enInVoices.find(v => isFemaleVoice(v)) || enInVoices[0];
                 if (inFemale) {
-                    return { voice: inFemale, pitch: 1.0, rate: 0.95, isFallback: false, reason: 'en-IN female voice' };
+                    return { voice: inFemale, pitch: 1.0, rate: 1.0, isFallback: false, reason: 'en-IN female voice' };
                 }
 
-                // 2. en-GB Female voice (Microsoft Hazel) — pitch 1.0
                 const gbFemale = enGbVoices.find(v => isFemaleVoice(v)) || enGbVoices[0];
                 if (gbFemale) {
-                    return { voice: gbFemale, pitch: 1.0, rate: 0.95, isFallback: false, reason: 'en-GB female voice' };
+                    return { voice: gbFemale, pitch: 1.0, rate: 1.0, isFallback: false, reason: 'en-GB female voice' };
                 }
 
-                // 3. en-US Female voice (Microsoft Zira) — pitch 1.0
                 const usFemale = enUsVoices.find(v => isFemaleVoice(v)) || enUsVoices[0];
                 if (usFemale) {
-                    return { voice: usFemale, pitch: 1.0, rate: 0.95, isFallback: false, reason: 'en-US female voice' };
+                    return { voice: usFemale, pitch: 1.0, rate: 1.0, isFallback: false, reason: 'en-US female voice' };
                 }
 
-                // 4. Any en-* Female voice — pitch 1.0
                 const anyEnFemale = englishVoices.find(v => isFemaleVoice(v));
                 if (anyEnFemale) {
-                    return { voice: anyEnFemale, pitch: 1.0, rate: 0.95, isFallback: false, reason: 'English female voice' };
+                    return { voice: anyEnFemale, pitch: 1.0, rate: 1.0, isFallback: false, reason: 'English female voice' };
                 }
 
-                // 5. Any en-* voice — pitch 1.0
                 if (englishVoices.length > 0) {
-                    return { voice: englishVoices[0], pitch: 1.0, rate: 0.95, isFallback: true, reason: 'English voice' };
+                    return { voice: englishVoices[0], pitch: 1.0, rate: 1.0, isFallback: true, reason: 'English voice' };
                 }
 
-                // 6. Default voice — pitch 1.0
-                return { voice: voiceList[0], pitch: 1.0, rate: 0.95, isFallback: true, reason: 'Default voice' };
+                return { voice: voiceList[0], pitch: 1.0, rate: 1.0, isFallback: true, reason: 'Default voice' };
             }
         }
 
@@ -590,7 +573,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const targetGender = gender || interviewerGender || 'male';
 
             if (voiceCache[targetGender]) {
-                console.log(`[Voice] Using cached voice for ${targetGender}: ${voiceCache[targetGender].voice ? voiceCache[targetGender].voice.name : 'Default'}`);
                 return voiceCache[targetGender];
             }
 
@@ -598,13 +580,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 voices = synth.getVoices() || [];
             }
 
-            console.log(`[Voice] Initial selection for ${targetGender} — voices available: ${voices.length}`);
             const result = resolveVoice(targetGender, voices);
             voiceCache[targetGender] = result;
-
-            console.log(`[Voice] Final: ${result.voice ? result.voice.name : 'Default'} | lang: ${result.voice ? result.voice.lang : 'n/a'} | pitch: ${result.pitch} | reason: ${result.reason}`);
-            console.log(`[Voice Debug] Session gender: ${targetGender}, selected voice: ${result.voice ? result.voice.name : 'Default'}, lang: ${result.voice ? result.voice.lang : 'en'}, pitch: ${result.pitch}`);
-
             return result;
         }
 
@@ -619,7 +596,6 @@ document.addEventListener('DOMContentLoaded', () => {
             loadVoices();
             synth.addEventListener('voiceschanged', loadVoices);
             synth.onvoiceschanged = loadVoices;
-            // 500ms safety retry for mobile browsers that load voices asynchronously
             setTimeout(loadVoices, 500);
         }
 
@@ -629,28 +605,95 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        // ── Prosody Engineering: sentence-level inflection ──────
+        // Web Speech API doesn't support SSML, so we apply prosody
+        // by splitting text into sentences and varying pitch/rate.
+        function buildProsodyPlan(text) {
+            // Split into sentences (keep punctuation)
+            const sentences = text.match(/[^.!?…]+[.!?…]?/g) || [text];
+            const plan = [];
+            for (let i = 0; i < sentences.length; i++) {
+                const s = sentences[i].trim();
+                if (!s) continue;
+                let pitch = 1.0;
+                let rate = 1.0;
+
+                // Question → pitch up (curiosity/engagement)
+                if (/\?$/.test(s)) {
+                    pitch = 1.08;
+                    rate = 1.02;
+                }
+                // Exclamation → pitch + rate up (enthusiasm)
+                else if (/!$/.test(s)) {
+                    pitch = 1.12;
+                    rate = 1.06;
+                }
+                // Ellipsis → slow + slight pitch down (thoughtful pause)
+                else if (/…$/.test(s) || /\.\.\.$/.test(s)) {
+                    pitch = 0.96;
+                    rate = 0.88;
+                }
+                // Statement → natural declination (first sentence slightly higher)
+                else {
+                    pitch = i === 0 ? 1.02 : 0.98;
+                    rate = 1.0;
+                }
+
+                plan.push({ text: s, pitch, rate });
+            }
+            return plan;
+        }
+
         function speak(text) {
             setSubtitle(text);
             if (!synth || !text || isMuted) return;
             synth.cancel();
-            const utterance  = new SpeechSynthesisUtterance(text);
+
             const voiceSetup = getOrSelectVoice(interviewerGender);
+            const plan = buildProsodyPlan(text);
 
-            utterance.rate   = voiceSetup.rate || 0.95;
-            utterance.pitch  = voiceSetup.pitch || 1.0;
-            utterance.volume = 1.0;
-            if (voiceSetup.voice) utterance.voice = voiceSetup.voice;
+            // Speak sentence-by-sentence with prosody variation
+            // This creates natural inflection that flat single-utterance lacks.
+            let idx = 0;
+            function speakNext() {
+                if (idx >= plan.length) return;
+                const item = plan[idx++];
+                const utterance = new SpeechSynthesisUtterance(item.text);
 
-            utterance.onstart = () => AvatarAnimator.startSpeaking(utterance, text);
-            utterance.onend   = () => AvatarAnimator.stopSpeaking();
-            utterance.onerror = () => AvatarAnimator.stopSpeaking();
+                // Apply voice-level pitch/rate + sentence-level prosody
+                utterance.rate = (voiceSetup.rate || 1.0) * item.rate;
+                utterance.pitch = Math.min(2.0, Math.max(0.0, (voiceSetup.pitch || 1.0) * item.pitch));
+                utterance.volume = 1.0;
+                if (voiceSetup.voice) utterance.voice = voiceSetup.voice;
 
-            synth.speak(utterance);
+                utterance.onstart = () => {
+                    if (idx === 1) AvatarAnimator.startSpeaking(utterance, text);
+                };
+                utterance.onend = () => {
+                    // Small natural pause between sentences
+                    if (idx < plan.length) {
+                        setTimeout(speakNext, 120);
+                    } else {
+                        AvatarAnimator.stopSpeaking();
+                    }
+                };
+                utterance.onerror = () => {
+                    if (idx < plan.length) {
+                        setTimeout(speakNext, 50);
+                    } else {
+                        AvatarAnimator.stopSpeaking();
+                    }
+                };
+
+                synth.speak(utterance);
+            }
+
+            speakNext();
         }
 
         function mute() {
             isMuted = true;
-            voiceCache[interviewerGender] = null; // Clear cached voice for current gender on mute
+            voiceCache[interviewerGender] = null;
             if (synth) synth.cancel();
             AvatarAnimator.stopSpeaking();
             if (btnTts) {
@@ -665,7 +708,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function unmute() {
             isMuted = false;
-            voiceCache[interviewerGender] = null; // Re-select voice on next speak
+            voiceCache[interviewerGender] = null;
             if (btnTts) {
                 const iconEl = btnTts.querySelector('.ctrl-icon');
                 if (iconEl) iconEl.textContent = '🔊';
@@ -696,38 +739,38 @@ document.addEventListener('DOMContentLoaded', () => {
     // live preview. The mic only stops on explicit user action.
     // =============================================================
     const VoiceInputManager = (() => {
-        const btnMic         = document.getElementById('btn-mic');
+        const btnMic = document.getElementById('btn-mic');
         const listeningBadge = document.getElementById('mic-listening-badge');
-        const SpeechRec      = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 
         if (!SpeechRec) {
             if (btnMic) {
                 btnMic.disabled = true;
-                btnMic.title    = 'Voice input is not supported in this browser. Please use Chrome or Edge.';
+                btnMic.title = 'Voice input is not supported in this browser. Please use Chrome or Edge.';
                 btnMic.setAttribute('aria-label', 'Voice input unavailable');
             }
-            return { start: () => {}, stop: () => {}, toggle: () => {}, reset: () => {} };
+            return { start: () => { }, stop: () => { }, toggle: () => { }, reset: () => { } };
         }
 
-        let isListening             = false; // true while the student intends the mic to be on
-        let recognition             = null;
-        let sessionPrefix           = '';    // stores text already in textarea prior to this mic activation
-        let sessionFinalTranscript  = '';    // accumulates confirmed speech for the current mic session
-        let restartBlocked          = false; // prevents restart loop on intentional stop
+        let isListening = false; // true while the student intends the mic to be on
+        let recognition = null;
+        let sessionPrefix = '';    // stores text already in textarea prior to this mic activation
+        let sessionFinalTranscript = '';    // accumulates confirmed speech for the current mic session
+        let restartBlocked = false; // prevents restart loop on intentional stop
 
         // ── Build a fresh SpeechRecognition instance ──────────────────
         function buildRecognition() {
-            const rec           = new SpeechRec();
-            rec.continuous      = true;   // keep going through natural pauses
-            rec.interimResults  = true;   // live preview while speaking
-            rec.lang            = 'en-US';
+            const rec = new SpeechRec();
+            rec.continuous = true;   // keep going through natural pauses
+            rec.interimResults = true;   // live preview while speaking
+            rec.lang = 'en-US';
             rec.maxAlternatives = 1;
 
             rec.onstart = () => {
                 isListening = true;
-                if (btnMic)         btnMic.classList.add('is-listening');
+                if (btnMic) btnMic.classList.add('is-listening');
                 if (listeningBadge) listeningBadge.classList.add('visible');
-                if (chatInput)      chatInput.placeholder = 'Listening… speak your answer';
+                if (chatInput) chatInput.placeholder = 'Listening… speak your answer';
             };
 
             rec.onresult = (event) => {
@@ -784,7 +827,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // ── Internal teardown (called by onend or onerror) ────────────
         function _stopInternal() {
             isListening = false;
-            if (btnMic)         btnMic.classList.remove('is-listening');
+            if (btnMic) btnMic.classList.remove('is-listening');
             if (listeningBadge) listeningBadge.classList.remove('visible');
             if (chatInput) {
                 chatInput.placeholder = 'Type your answer here… (Press Enter to send, Shift+Enter for new line)';
@@ -814,9 +857,9 @@ document.addEventListener('DOMContentLoaded', () => {
         function stop() {
             if (!isListening) return;
             restartBlocked = true; // signal onend not to restart
-            isListening    = false;
+            isListening = false;
             if (recognition) {
-                try { recognition.stop(); } catch (_) {}
+                try { recognition.stop(); } catch (_) { }
                 recognition = null;
             }
             if (chatInput) {
@@ -835,7 +878,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 restartBlocked = true;
                 isListening = false;
                 if (recognition) {
-                    try { recognition.stop(); } catch (_) {}
+                    try { recognition.stop(); } catch (_) { }
                     recognition = null;
                 }
                 _stopInternal();
@@ -865,11 +908,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // MODULE 10 — Part D: CameraManager (getUserMedia self-view)
     // =============================================================
     const CameraManager = (() => {
-        const videoEl        = document.getElementById('camera-preview');
+        const videoEl = document.getElementById('camera-preview');
         const offPlaceholder = document.getElementById('camera-off-placeholder');
-        const btnCam         = document.getElementById('btn-cam-toggle');
-        let stream           = null;
-        let isOn             = false;
+        const btnCam = document.getElementById('btn-cam-toggle');
+        let stream = null;
+        let isOn = false;
 
         async function init() {
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -937,16 +980,16 @@ document.addEventListener('DOMContentLoaded', () => {
     // Counts up from 00:00 since page load.
     // =============================================================
     const InterviewTimer = (() => {
-        const timerEl  = document.getElementById('interview-timer');
-        const startMs  = Date.now();
-        let interval   = null;
+        const timerEl = document.getElementById('interview-timer');
+        const startMs = Date.now();
+        let interval = null;
 
         function pad(n) { return String(n).padStart(2, '0'); }
 
         function tick() {
             const elapsed = Math.floor((Date.now() - startMs) / 1000);
-            const mm      = Math.floor(elapsed / 60);
-            const ss      = elapsed % 60;
+            const mm = Math.floor(elapsed / 60);
+            const ss = elapsed % 60;
             if (timerEl) timerEl.textContent = `${pad(mm)}:${pad(ss)}`;
         }
 
@@ -968,17 +1011,17 @@ document.addEventListener('DOMContentLoaded', () => {
     // Google Meet Side Panel Manager (Chat & Tips Panels)
     // =============================================================
     const MeetPanelManager = (() => {
-        const chatPanel    = document.getElementById('meet-chat-panel');
-        const tipsPanel    = document.getElementById('meet-tips-panel');
-        const btnToggleChat= document.getElementById('btn-toggle-chat');
+        const chatPanel = document.getElementById('meet-chat-panel');
+        const tipsPanel = document.getElementById('meet-tips-panel');
+        const btnToggleChat = document.getElementById('btn-toggle-chat');
         const btnCloseChat = document.getElementById('btn-close-chat');
-        const btnToggleTips= document.getElementById('btn-toggle-tips');
+        const btnToggleTips = document.getElementById('btn-toggle-tips');
         const btnCloseTips = document.getElementById('btn-close-tips');
-        const unreadBadge  = document.getElementById('chat-unread-badge');
+        const unreadBadge = document.getElementById('chat-unread-badge');
 
         let isChatOpen = true; // Default open on desktop
         let isTipsOpen = false;
-        let unreadCount= 0;
+        let unreadCount = 0;
 
         function setChatOpen(open) {
             isChatOpen = open;
@@ -1046,7 +1089,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // =============================================================
     const CountdownManager = (() => {
         const overlay = document.getElementById('countdown-overlay');
-        let digitEl   = document.getElementById('countdown-digit');
+        let digitEl = document.getElementById('countdown-digit');
 
         function show(onComplete) {
             // Safety: if overlay/digit missing, skip straight to interview
@@ -1076,7 +1119,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     // Removing + re-adding the animation via reflow avoids losing the reference.
                     digitEl.style.animation = 'none';
                     void digitEl.offsetWidth; // force reflow
-                    digitEl.style.animation  = '';
+                    digitEl.style.animation = '';
 
                     count--;
                     setTimeout(tick, 1000);
@@ -1100,7 +1143,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // MODULE 10 POLISH — #5: FullscreenManager
     // =============================================================
     const FullscreenManager = (() => {
-        const btn  = document.getElementById('btn-fullscreen');
+        const btn = document.getElementById('btn-fullscreen');
         const root = document.documentElement;
 
         if (!document.fullscreenEnabled && !document.webkitFullscreenEnabled) {
@@ -1127,7 +1170,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const isFull = document.fullscreenElement || document.webkitFullscreenElement;
             if (btn) {
                 btn.textContent = isFull ? '✕' : '⛶';
-                btn.title       = isFull ? 'Exit fullscreen' : 'Fullscreen mode';
+                btn.title = isFull ? 'Exit fullscreen' : 'Fullscreen mode';
                 btn.setAttribute('aria-label', isFull ? 'Exit fullscreen' : 'Enter fullscreen');
             }
         }
@@ -1145,7 +1188,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Shows a rotating text cue near avatar during API wait.
     // =============================================================
     const ThinkingFillerManager = (() => {
-        const fillerDiv  = document.getElementById('thinking-filler');
+        const fillerDiv = document.getElementById('thinking-filler');
         const fillerText = document.getElementById('filler-text');
         const fillerIcon = document.getElementById('filler-avatar-emoji');
 
@@ -1162,7 +1205,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function show() {
             if (!fillerDiv || !fillerText) return;
-            const cue  = CUES[Math.floor(Math.random() * CUES.length)];
+            const cue = CUES[Math.floor(Math.random() * CUES.length)];
             const icon = ICONS[Math.floor(Math.random() * ICONS.length)];
             if (fillerText) fillerText.textContent = cue;
             if (fillerIcon) fillerIcon.textContent = icon;
@@ -1182,8 +1225,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Updates stage dot indicator from API response data.stage.
     // =============================================================
     const StageProgressManager = (() => {
-        const dots         = document.querySelectorAll('#stage-dots .stage-dot');
-        const stageNameEl  = document.getElementById('stage-name-text');
+        const dots = document.querySelectorAll('#stage-dots .stage-dot');
+        const stageNameEl = document.getElementById('stage-name-text');
 
         // Short friendly names for each stage number
         const STAGE_SHORT = {
@@ -1200,7 +1243,7 @@ document.addEventListener('DOMContentLoaded', () => {
             dots.forEach((dot, idx) => {
                 const dotStage = idx + 1;
                 dot.classList.remove('active', 'completed');
-                if (dotStage < num)  dot.classList.add('completed');
+                if (dotStage < num) dot.classList.add('completed');
                 if (dotStage === num) dot.classList.add('active');
             });
 
@@ -1218,14 +1261,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // and displays wrap-up CTA when question limit is reached.
     // =============================================================
     const QuestionProgressManager = (() => {
-        const currentQEl      = document.getElementById('current-q-num');
-        const totalQEl        = document.getElementById('total-q-num');
-        const labelEl         = document.getElementById('question-progress-label');
+        const currentQEl = document.getElementById('current-q-num');
+        const totalQEl = document.getElementById('total-q-num');
+        const labelEl = document.getElementById('question-progress-label');
         const wrapUpContainer = document.getElementById('interview-wrap-up-container');
-        const chatForm        = document.getElementById('chat-form');
-        const chatHelper      = document.getElementById('chat-input-helper');
-        let total             = totalQuestions;
-        let current           = 0;
+        const chatForm = document.getElementById('chat-form');
+        const chatHelper = document.getElementById('chat-input-helper');
+        let total = totalQuestions;
+        let current = 0;
 
         function update(currentNum, totalNum, isWrapUp = false) {
             if (totalNum) {
@@ -1277,8 +1320,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Cycles through 8 interview tips in the sidebar every 7s.
     // =============================================================
     const TipsRotator = (() => {
-        const tipTextEl  = document.getElementById('rotating-tip-text');
-        const dotRow     = document.getElementById('tip-dot-row');
+        const tipTextEl = document.getElementById('rotating-tip-text');
+        const dotRow = document.getElementById('tip-dot-row');
 
         const TIPS = [
             'Maintain a steady pace — rushing signals nervousness, while clarity signals confidence.',
@@ -1339,34 +1382,34 @@ document.addEventListener('DOMContentLoaded', () => {
     // Derives all values from actual chat DOM / timestamps only.
     // =============================================================
     const SessionStatsManager = (() => {
-        const elAnswersCount  = document.getElementById('stat-answers-count');
-        const elAvgWords      = document.getElementById('stat-avg-words');
-        const elActiveStage   = document.getElementById('stat-active-stage-tag');
-        const elPaceTime      = document.getElementById('stat-pace-time');
-        const elQuestionsAsked= document.getElementById('stat-questions-asked');
+        const elAnswersCount = document.getElementById('stat-answers-count');
+        const elAvgWords = document.getElementById('stat-avg-words');
+        const elActiveStage = document.getElementById('stat-active-stage-tag');
+        const elPaceTime = document.getElementById('stat-pace-time');
+        const elQuestionsAsked = document.getElementById('stat-questions-asked');
 
         let studentMessageCount = 0;
-        let totalStudentWords   = 0;
-        let aiMessageCount      = 0;
-        let sessionStartMs      = Date.now();
-        let lastTurnTimestamp   = Date.now();
-        let totalPaceSecs       = 0;
-        let paceRecordCount     = 0;
-        let currentStage        = 1;
+        let totalStudentWords = 0;
+        let aiMessageCount = 0;
+        let sessionStartMs = Date.now();
+        let lastTurnTimestamp = Date.now();
+        let totalPaceSecs = 0;
+        let paceRecordCount = 0;
+        let currentStage = 1;
 
         // Called each time a student message bubble is appended
         function recordStudentMessage(text) {
             if (!text) return;
 
             // Pace timing: seconds from last AI question to this student answer
-            const nowMs      = Date.now();
-            const paceSecs   = Math.round((nowMs - lastTurnTimestamp) / 1000);
+            const nowMs = Date.now();
+            const paceSecs = Math.round((nowMs - lastTurnTimestamp) / 1000);
             if (paceSecs > 1 && paceSecs < 600) { // sanity-check: 1s–10min
-                totalPaceSecs   += paceSecs;
+                totalPaceSecs += paceSecs;
                 paceRecordCount += 1;
             }
 
-            const wordCount    = text.trim().split(/\s+/).filter(Boolean).length;
+            const wordCount = text.trim().split(/\s+/).filter(Boolean).length;
             studentMessageCount++;
             totalStudentWords += wordCount;
 
@@ -1389,8 +1432,8 @@ document.addEventListener('DOMContentLoaded', () => {
         function seedFromDom() {
             if (!chatContainer) return;
             const studentMsgs = chatContainer.querySelectorAll('.message-student .bubble-text');
-            const aiMsgs      = chatContainer.querySelectorAll('.message-ai .bubble-text');
-            aiMessageCount    = aiMsgs.length;
+            const aiMsgs = chatContainer.querySelectorAll('.message-ai .bubble-text');
+            aiMessageCount = aiMsgs.length;
             studentMsgs.forEach((el) => {
                 const words = (el.textContent || '').trim().split(/\s+/).filter(Boolean).length;
                 studentMessageCount++;
@@ -1400,10 +1443,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         function refresh() {
-            const avgWords  = studentMessageCount > 0
+            const avgWords = studentMessageCount > 0
                 ? Math.round(totalStudentWords / studentMessageCount)
                 : 0;
-            const avgPace   = paceRecordCount > 0
+            const avgPace = paceRecordCount > 0
                 ? Math.round(totalPaceSecs / paceRecordCount)
                 : null;
 
@@ -1414,10 +1457,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 4: 'Stage 4 — Behavioral',
             };
 
-            if (elAnswersCount)   elAnswersCount.textContent   = String(studentMessageCount);
-            if (elAvgWords)       elAvgWords.textContent       = String(avgWords);
-            if (elActiveStage)    elActiveStage.textContent    = stageLabels[currentStage] || `Stage ${currentStage}`;
-            if (elPaceTime)       elPaceTime.textContent       = avgPace !== null ? String(avgPace) : '--';
+            if (elAnswersCount) elAnswersCount.textContent = String(studentMessageCount);
+            if (elAvgWords) elAvgWords.textContent = String(avgWords);
+            if (elActiveStage) elActiveStage.textContent = stageLabels[currentStage] || `Stage ${currentStage}`;
+            if (elPaceTime) elPaceTime.textContent = avgPace !== null ? String(avgPace) : '--';
 
             // Sync "Questions Asked" with the authoritative QuestionProgressManager counter.
             // This ensures the sidebar stat always matches the "Completed X of Y" top badge.
@@ -1449,18 +1492,18 @@ document.addEventListener('DOMContentLoaded', () => {
             const turns = chatContainer.querySelectorAll('.message-turn:not(.typing-wrapper)');
             turns.forEach((turn) => {
                 const isStudent = turn.classList.contains('message-student');
-                const textEl    = turn.querySelector('.bubble-text');
-                const timeEl    = turn.querySelector('.message-timestamp');
+                const textEl = turn.querySelector('.bubble-text');
+                const timeEl = turn.querySelector('.message-timestamp');
                 if (!textEl) return;
 
                 const entry = document.createElement('div');
                 entry.className = `transcript-entry${isStudent ? ' entry-student' : ''}`;
 
-                const speakerEl  = document.createElement('span');
+                const speakerEl = document.createElement('span');
                 speakerEl.className = 'entry-speaker';
                 speakerEl.textContent = isStudent ? `${studentName} (You)` : `${interviewerName}`;
 
-                const bodyEl     = document.createElement('p');
+                const bodyEl = document.createElement('p');
                 bodyEl.className = 'entry-text';
                 bodyEl.textContent = textEl.textContent || '';
 
@@ -1488,9 +1531,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // Reads stage from StageProgressManager updates.
     // =============================================================
     const ChecklistProgressManager = (() => {
-        const fillBar    = document.getElementById('checklist-progress-fill');
-        const labelEl    = document.getElementById('checklist-progress-label');
-        const percentEl  = document.getElementById('checklist-progress-percent');
+        const fillBar = document.getElementById('checklist-progress-fill');
+        const labelEl = document.getElementById('checklist-progress-label');
+        const percentEl = document.getElementById('checklist-progress-percent');
 
         // Map API stages (1–4) to display stages (1–5, stage 5 = Final Feedback)
         // Stage 4 = Behavioral → Stage 5 = Final Feedback triggers on session end
@@ -1518,9 +1561,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Progress bar: map stage 1-4 → 25%/50%/75%/100% for the bar
             const pct = Math.min(100, Math.round((num / 4) * 100));
-            if (fillBar)   fillBar.style.width     = `${pct}%`;
-            if (labelEl)   labelEl.textContent      = `Stage ${Math.min(num, 4)} of 4`;
-            if (percentEl) percentEl.textContent    = `${pct}%`;
+            if (fillBar) fillBar.style.width = `${pct}%`;
+            if (labelEl) labelEl.textContent = `Stage ${Math.min(num, 4)} of 4`;
+            if (percentEl) percentEl.textContent = `${pct}%`;
 
             // Update stats panel too
             SessionStatsManager.setStage(num);
@@ -1528,7 +1571,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Patch StageProgressManager.update to also drive the checklist
         const _origUpdate = StageProgressManager.update.bind(StageProgressManager);
-        StageProgressManager.update = function(stageNum, stageName) {
+        StageProgressManager.update = function (stageNum, stageName) {
             _origUpdate(stageNum, stageName);
             update(stageNum);
         };
@@ -1546,13 +1589,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // =============================================================
     window.copyFullTranscript = function copyFullTranscript() {
         if (!chatContainer) return;
-        const turns   = chatContainer.querySelectorAll('.message-turn:not(.typing-wrapper)');
-        const lines   = [];
+        const turns = chatContainer.querySelectorAll('.message-turn:not(.typing-wrapper)');
+        const lines = [];
         turns.forEach((turn) => {
             const isStudent = turn.classList.contains('message-student');
-            const textEl    = turn.querySelector('.bubble-text');
+            const textEl = turn.querySelector('.bubble-text');
             if (!textEl) return;
-            const speaker   = isStudent ? `${studentName} (You)` : interviewerName;
+            const speaker = isStudent ? `${studentName} (You)` : interviewerName;
             lines.push(`${speaker}: ${textEl.textContent.trim()}`);
         });
         const fullText = lines.join('\n\n');
@@ -1565,7 +1608,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     btn.textContent = '✅ Copied!';
                     setTimeout(() => { btn.textContent = '📋 Copy Text'; }, 2000);
                 }
-            }).catch(() => {});
+            }).catch(() => { });
         }
     };
 
@@ -1578,8 +1621,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!btnMic) return {};
 
         function setListening(active) {
-            const iconEl  = btnMic.querySelector('.tile-btn-icon');
-            const textEl  = btnMic.querySelector('.tile-btn-text');
+            const iconEl = btnMic.querySelector('.tile-btn-icon');
+            const textEl = btnMic.querySelector('.tile-btn-text');
             if (active) {
                 btnMic.classList.add('is-listening');
                 if (iconEl) iconEl.textContent = '🎤';
